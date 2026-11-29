@@ -57,15 +57,20 @@ nav#nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--sur
 nav#nav button{flex:1;min-width:0;border:0;background:none;color:var(--text-2);padding:8px 1px 7px;font:inherit;font-size:11px;white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
 nav#nav .i{font-size:20px;line-height:1.2}
 nav#nav button.on{color:var(--accent);font-weight:650}
-nav#nav .l,nav#nav button.set{display:none}
-#setBtn.on{border-color:var(--accent);color:var(--accent)}
+nav#nav .l,nav#nav button.set,nav#nav button.home{display:none}
+#setBtn.on,#homeBtn.on{border-color:var(--accent);color:var(--accent)}
+#homeBtn{font-size:18px;min-width:40px}
+header.top .brand span,header.top .brand img{display:none}
+.minibrand{display:flex;align-items:center;justify-content:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--text-2);background:var(--surface);border-bottom:1px solid var(--border);padding:3px 0}
+.minibrand img{width:13px;height:13px}
 @media (min-width:760px){
   body{padding-bottom:24px}
   nav#nav{position:static;justify-content:center;border-top:0;border-bottom:1px solid var(--border);padding:0 8px}
   nav#nav button{flex:0 0 auto;flex-direction:row;font-size:14px;padding:10px 14px;gap:6px;border-bottom:2px solid transparent}
   nav#nav button.on{border-bottom-color:var(--accent)}
   nav#nav .i{font-size:16px}
-  nav#nav .l,nav#nav button.set{display:inline}nav#nav button.set{display:flex}nav#nav .s,#setBtn{display:none}
+  nav#nav .l{display:inline}nav#nav button.set,nav#nav button.home{display:flex}nav#nav .s,#setBtn,#homeBtn,.minibrand{display:none}
+  header.top .brand span,header.top .brand img{display:inline}
 }
 main{max-width:1000px;margin:0 auto;padding:16px}
 h2{margin:0;font-size:21px}
@@ -174,12 +179,13 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 <body>
 <div class="sticky">
   <header class="top">
+    <button class="iconbtn" id="homeBtn" data-go="home" title="Accueil">🏠</button>
     <div class="brand"><img src="icon.svg" alt=""><span>Suivi médical</span></div>
     <select id="profileSel" aria-label="Profil"></select>
     <button class="iconbtn" id="syncBtn" hidden title="Synchronisation">☁️</button>
-    <button class="iconbtn" id="themeBtn" title="Thème clair / sombre">◐</button>
     <button class="iconbtn" id="setBtn" data-go="settings" title="Réglages">⚙️</button>
   </header>
+  <div class="minibrand"><img src="icon.svg" alt="">Suivi médical</div>
   <nav id="nav"></nav>
 </div>
 <main id="main"></main>
@@ -473,6 +479,8 @@ function vSettings(){
     <button class="btn" data-prof-add style="margin-top:8px">+ Ajouter un profil</button></div>
   <div class="card"><h3>Unité de glycémie</h3>
     <div class="seg" style="margin:0">${Object.keys(GU).map(u=>`<button data-unit="${u}" class="${gU()===u?'on':''}">${u}</button>`).join('')}</div></div>
+  <div class="card"><h3>Apparence</h3>
+    <div class="seg" style="margin:0">${[['auto','Automatique'],['light','☀️ Clair'],['dark','🌙 Sombre']].map(([t,l])=>`<button data-theme-set="${t}" class="${(localStorage.getItem('theme')||'auto')===t?'on':''}">${l}</button>`).join('')}</div></div>
   ${syncCard()}
   <div class="card"><h3>Sauvegarde manuelle (export / import)</h3>
     <p class="small" style="margin-top:0">Utile pour Android ou un navigateur sans synchronisation par dossier. L’export contient tout (pièces jointes comprises) ; l’import fusionne les données (le plus récent l’emporte, les suppressions sont propagées).</p>
@@ -486,8 +494,8 @@ function vSettings(){
 const RENDER={home:vHome,bp:vBP,glu:vGlu,lab:vLab,rx:vRx,op:vOp,settings:vSettings};
 const AFTER={bp:chartBP,glu:chartGlu,lab:chartLab,settings:()=>{if(gClientId())ensureGIS().catch(()=>{})}};
 function render(){
-  $('#nav').innerHTML=VIEWS.map(([k,i,l,s])=>`<button data-go="${k}" class="${S.view===k?'on':''} ${k==='settings'?'set':''}" title="${l}"><span class="i">${i}</span><span class="l">${l}</span><span class="s">${s||l}</span></button>`).join('');
-  $('#setBtn').classList.toggle('on',S.view==='settings');
+  $('#nav').innerHTML=VIEWS.map(([k,i,l,s])=>`<button data-go="${k}" class="${S.view===k?'on':''} ${k==='settings'?'set':k==='home'?'home':''}" title="${l}"><span class="i">${i}</span><span class="l">${l}</span><span class="s">${s||l}</span></button>`).join('');
+  $('#setBtn').classList.toggle('on',S.view==='settings');$('#homeBtn').classList.toggle('on',S.view==='home');
   $('#profileSel').innerHTML=profs().map(p=>`<option value="${p.id}" ${p.id===S.profile?'selected':''}>👤 ${esc(p.name)}</option>`).join('');
   $('#main').innerHTML=RENDER[S.view]();
   AFTER[S.view]?.();
@@ -864,7 +872,7 @@ function exportCSV(type){
 /* ---------- événements ---------- */
 document.addEventListener('click',async e=>{
   if(e.target.closest('dialog'))return;
-  const b=e.target.closest('[data-go],[data-add],[data-edit],[data-del],[data-file],[data-range],[data-csv],[data-print],[data-unit],[data-export],[data-import],[data-wipe],[data-prof-add],[data-prof-ren],[data-prof-del],[data-sync-pick],[data-sync-now],[data-sync-reconnect],[data-sync-off],[data-gd-start]');
+  const b=e.target.closest('[data-go],[data-add],[data-edit],[data-del],[data-file],[data-range],[data-csv],[data-print],[data-unit],[data-theme-set],[data-export],[data-import],[data-wipe],[data-prof-add],[data-prof-ren],[data-prof-del],[data-sync-pick],[data-sync-now],[data-sync-reconnect],[data-sync-off],[data-gd-start]');
   if(!b)return;const D=b.dataset;
   if(D.add)return openForm(D.add);
   if(D.edit){const r=byId(D.edit);return r&&openForm(r.type,r)}
@@ -874,6 +882,7 @@ document.addEventListener('click',async e=>{
   if(D.csv)return exportCSV(D.csv);
   if('print' in D)return window.print();
   if(D.unit){S.settings.gluUnit=D.unit;await saveMeta('settings',S.settings);return render()}
+  if(D.themeSet){localStorage.setItem('theme',D.themeSet);applyTheme();return render()}
   if('export' in D)return exportJSON();
   if('import' in D)return $('#importFile').click();
   if('wipe' in D){if(!confirm('Effacer TOUTES les données (tous profils) de cet appareil ?'))return;if(prompt('Tapez EFFACER pour confirmer')!=='EFFACER')return;
@@ -904,8 +913,7 @@ document.addEventListener('change',async e=>{
 window.addEventListener('beforeprint',()=>$$('details.lab:not([open])').forEach(d=>{d.open=true;d.dataset.pc='1'}));
 window.addEventListener('afterprint',()=>$$('details.lab[data-pc]').forEach(d=>{d.open=false;delete d.dataset.pc}));
 let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>AFTER[S.view]?.(),150)});
-function applyTheme(){const t=localStorage.getItem('theme')||'auto';if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;$('#themeBtn').title='Thème : '+{auto:'automatique',light:'clair',dark:'sombre'}[t]}
-$('#themeBtn').onclick=()=>{const order=['auto','light','dark'],t=localStorage.getItem('theme')||'auto';localStorage.setItem('theme',order[(order.indexOf(t)+1)%3]);applyTheme();toast($('#themeBtn').title)};
+function applyTheme(){const t=localStorage.getItem('theme')||'auto';if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t}
 
 (async()=>{
   applyTheme();
