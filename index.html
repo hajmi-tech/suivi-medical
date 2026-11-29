@@ -685,7 +685,7 @@ const FolderBE={
 
 // --- mode Google Drive (API REST v3 + Google Identity Services) ---
 const GD_SCOPE='https://www.googleapis.com/auth/drive';
-const GD={token:null,exp:0,folderId:null,sub:{},ids:{},client:null,cid:null};
+const GD={token:null,exp:0,folderId:null,sub:{},ids:{},client:null,cid:null,silent:false,tried:0,fail:false};
 const gClientId=()=>S.settings.gClientId||window.SUIVI_CONFIG?.googleClientId||'';
 try{const t=JSON.parse(localStorage.getItem('gd_tok')||'null');if(t&&t.e>Date.now()+60e3){GD.token=t.t;GD.exp=t.e}}catch{}
 function ensureGIS(){
@@ -694,8 +694,9 @@ function ensureGIS(){
     GD.client=google.accounts.oauth2.initTokenClient({client_id:cid,scope:GD_SCOPE,prompt:'',
       callback:async r=>{if(r.error){SY.error='Google : '+r.error;updSyncBtn();render();return}
         GD.token=r.access_token;GD.exp=Date.now()+(r.expires_in||3600)*1000;localStorage.setItem('gd_tok',JSON.stringify({t:GD.token,e:GD.exp}));
-        SY.perm='granted';SY.error='';await syncNow();toast('Connecté à Google Drive ✓');render()},
-      error_callback:e=>{SY.error=e.type==='popup_closed'?'':'Google : '+(e.message||e.type);updSyncBtn();if(S.view==='settings')render()}})};
+        const silent=GD.silent;GD.silent=false;GD.fail=false;
+        SY.perm='granted';SY.error='';await syncNow();toast(silent?'Synchronisation Google reprise ✓':'Connecté à Google Drive ✓');render()},
+      error_callback:e=>{if(GD.silent){GD.silent=false;GD.fail=true}SY.error=e.type==='popup_closed'?'':'Google : '+(e.message||e.type);updSyncBtn();render()}})};
   if(window.google?.accounts?.oauth2){init();return Promise.resolve()}
   return new Promise((res,rej)=>{let s=$('#gis');if(!s){s=document.createElement('script');s.id='gis';s.src='https://accounts.google.com/gsi/client';document.head.appendChild(s)}
     s.addEventListener('load',()=>{init();res()});s.addEventListener('error',()=>rej(new Error('Impossible de joindre Google (hors ligne ?)')))});
@@ -704,6 +705,16 @@ function ensureGIS(){
 function gdConnect(){
   if(GD.client&&GD.cid===gClientId()){GD.client.requestAccessToken();return}
   ensureGIS().then(()=>toast('Prêt : touchez à nouveau « Se connecter »')).catch(e=>alert(e.message));
+}
+// Renouvellement automatique : le jeton Google dure 1 h et ne peut être redemandé que lors d'un geste
+// de l'utilisateur. Au premier appui (ou si le jeton expire dans < 10 min), on le redemande sans écran
+// de consentement (prompt:'') — la fenêtre Google s'ouvre et se referme seule.
+function gdAutoRenew(e){
+  if(S.settings.syncMode!=='gdrive'||!GD.client||GD.cid!==gClientId()||GD.silent)return;
+  if(GD.token&&Date.now()<GD.exp-10*60e3)return;
+  if(e.target.closest?.('[data-sync-reconnect],[data-gd-start],[data-sync-off],#syncBtn'))return;
+  if(Date.now()-GD.tried<5*60e3)return;
+  GD.tried=Date.now();GD.silent=true;GD.client.requestAccessToken({prompt:''});
 }
 async function gdFetch(path,opt={}){
   const url=path.startsWith('http')?path:'https://www.googleapis.com/drive/v3/'+path;
@@ -841,7 +852,7 @@ function updSyncBtn(){
 function syncNotice(){
   const be=backend();if(!be||SY.perm==='granted')return'';
   return be===DriveBE
-    ?`<div class="notice">🔒 Synchronisation Google Drive en pause (session expirée). <button class="btn sm primary" data-sync-reconnect>Se reconnecter</button></div>`
+    ?(GD.fail?`<div class="notice">🔒 Reconnexion à Google Drive nécessaire. <button class="btn sm primary" data-sync-reconnect>Se reconnecter</button></div>`:'')
     :`<div class="notice">🔒 La synchronisation avec le dossier « ${esc(SY.dir.name)} » est en pause. <button class="btn sm primary" data-sync-reconnect>Autoriser l’accès</button></div>`;
 }
 function syncCard(){
@@ -926,6 +937,7 @@ function applyTheme(){const t=localStorage.getItem('theme')||'auto';if(t==='auto
   window.addEventListener('focus',()=>syncNow());
   setInterval(()=>{if(!document.hidden)syncNow()},30000);
   $('#dlg').addEventListener('close',()=>{if(SY.pendingRender){SY.pendingRender=false;render()}});
+  document.addEventListener('click',gdAutoRenew,true);
   $('#syncBtn').onclick=()=>SY.perm!=='granted'?reconnectSync():(syncNow(),toast('Synchronisation…'));
   navigator.storage?.persist?.();
   if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
