@@ -326,7 +326,7 @@ function drawChart(el,{series,refs=[],band=null,fmt=v=>fr(v)}){
 const legend=series=>series.length>1?`<div class="legend">${series.map(s=>`<span><span class="sw" style="background:var(${s.c})"></span>${esc(s.name)}</span>`).join('')}</div>`:'';
 
 /* ---------- vues ---------- */
-const VIEWS=[['home','🏠','Accueil'],['bp','❤️','Tension'],['glu','🩸','Glycémie'],['lab','🧪','Analyses'],['rx','💊','Ordonnances'],['settings','⚙️','Réglages']];
+const VIEWS=[['home','🏠','Accueil'],['bp','❤️','Tension'],['glu','🩸','Glycémie'],['lab','🧪','Analyses'],['rx','💊','Ordonnances'],['op','🏥','Opérations'],['settings','⚙️','Réglages']];
 const rangeBar=k=>`<div class="seg" role="group" aria-label="Période">${[[7,'7 j'],[30,'30 j'],[90,'3 mois'],[365,'1 an'],[0,'Tout']].map(([d,l])=>`<button data-range="${k}:${d}" class="${S.range[k]===d?'on':''}">${l}</button>`).join('')}</div>`;
 const stat=(label,val,unit='')=>`<div class="stat"><span>${label}</span><b>${val}${unit?` <small class="muted small">${unit}</small>`:''}</b></div>`;
 const editBtns=r=>`<span class="noprint"><button class="btn sm" data-edit="${r.id}" title="Modifier">✏️</button> <button class="btn sm" data-del="${r.id}" title="Supprimer">🗑</button></span>`;
@@ -334,7 +334,8 @@ const fileChips=files=>(files||[]).length?`<div class="files">${files.map(f=>`<b
 const printTitle=t=>`<div class="print-title"><h2>${t} — ${esc(profileName())}</h2><p class="muted">Édité le ${new Date().toLocaleDateString('fr-FR')}</p></div>`;
 
 function vHome(){
-  const bp=recs('bp')[0],g=recs('glu')[0],labs=recs('lab'),rx=recs('rx').filter(isActive);
+  const bp=recs('bp')[0],g=recs('glu')[0],labs=recs('lab'),rx=recs('rx').filter(isActive),ops=recs('op');
+  const nextCtl=ops.filter(o=>o.followUp&&o.followUp>=today()).sort((a,b)=>a.followUp.localeCompare(b.followUp))[0];
   const le=S.settings.lastExport,old=!le||Date.now()-le>30*864e5,has=S.records.some(r=>!r.deleted);
   const bp7=inRange(recs('bp'),7);
   return `${syncNotice()}${has&&old&&!backend()?`<div class="notice">💾 ${le?'Dernière sauvegarde le '+new Date(le).toLocaleDateString('fr-FR'):'Aucune sauvegarde pour l’instant'} — pensez à <a href="#" data-go="settings">exporter vos données</a> (ex. dans Google Drive).</div>`:''}
@@ -343,6 +344,7 @@ function vHome(){
     <button class="btn primary" data-add="glu">🩸 + Glycémie</button>
     <button class="btn" data-add="lab">🧪 + Analyse</button>
     <button class="btn" data-add="rx">💊 + Ordonnance</button>
+    <button class="btn" data-add="op">🏥 + Opération</button>
   </div>
   <div class="grid">
     <section class="card link" data-go="bp"><h3>❤️ Dernière tension</h3>
@@ -361,6 +363,10 @@ function vHome(){
     <section class="card link" data-go="lab"><h3>🧪 Dernières analyses</h3>
       ${labs.length?`<ul class="meds">${labs.slice(0,3).map(l=>{const ab=(l.results||[]).filter(labFlag).length;return`<li><b>${fmtD(l.date)}</b> ${esc(l.lab||'')}<div class="muted small">${(l.results||[]).length} paramètre(s)${ab?` · <span class="hi">${ab} hors normes</span>`:''}</div></li>`}).join('')}</ul>`:'<p class="empty">Aucune analyse</p>'}
     </section>
+    ${ops.length?`<section class="card link" data-go="op"><h3>🏥 Opérations</h3>
+      ${nextCtl?`<p style="margin:0 0 8px"><span class="badge lv-warn">📅 Contrôle le ${fmtD(nextCtl.followUp)}</span> <span class="muted small">${esc(nextCtl.name)}</span></p>`:''}
+      <ul class="meds">${ops.slice(0,3).map(o=>`<li><b>${esc(o.name)}</b><div class="muted small">${fmtD(o.date)}${o.hospital?' · '+esc(o.hospital):''}</div></li>`).join('')}</ul>
+    </section>`:''}
   </div>
   <p class="disclaimer">Les classifications sont indicatives et ne remplacent pas l’avis de votre médecin.</p>`;
 }
@@ -437,6 +443,24 @@ function vRx(){
   ${old.length?`<div class="sub">Terminées (${old.length})</div>${old.map(card).join('')}`:''}`;
 }
 
+const ANESTH={generale:'Anesthésie générale',locoreg:'Locorégionale (rachi, péridurale, bloc)',locale:'Anesthésie locale',sedation:'Sédation',aucune:'Aucune'};
+const hospDays=o=>o.discharge&&o.discharge>=o.date?Math.round((toDate(o.discharge)-toDate(o.date))/864e5):null;
+function vOp(){
+  const L=recs('op');
+  const card=o=>{const j=hospDays(o),up=o.followUp&&o.followUp>=today();
+    return`<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>${fmtD(o.date)}</b> — <b>${esc(o.name)}</b>
+    <div class="muted small">${[o.hospital,o.surgeon,o.specialty].filter(Boolean).map(esc).join(' · ')}</div></div>${editBtns(o)}</div>
+    <dl class="kv" style="margin:10px 0 0">
+      ${o.anesthesia?`<dt>Anesthésie</dt><dd>${esc(ANESTH[o.anesthesia]||o.anesthesia)}</dd>`:''}
+      ${j!=null?`<dt>Hospitalisation</dt><dd>${j===0?'Ambulatoire (sortie le jour même)':`${j} jour${j>1?'s':''} (sortie le ${fmtD(o.discharge)})`}</dd>`:''}
+      ${o.followUp?`<dt>Contrôle</dt><dd>${up?`<span class="badge lv-warn">📅 ${fmtD(o.followUp)}</span>`:fmtD(o.followUp)}</dd>`:''}
+      ${o.complications?`<dt>Complications</dt><dd>${esc(o.complications)}</dd>`:''}
+    </dl>
+    ${o.note?`<p class="small" style="white-space:pre-wrap">${esc(o.note)}</p>`:''}${fileChips(o.files)}</div>`};
+  return `${printTitle('Antécédents chirurgicaux')}<div class="vhead"><h2>🏥 Opérations</h2><div class="actions"><button class="btn" data-print>🖨 Imprimer</button><button class="btn primary" data-add="op">+ Opération</button></div></div>
+  ${L.length?L.map(card).join(''):'<div class="card"><p class="empty">Aucune opération enregistrée.<br>Ajoutez vos interventions et joignez le compte rendu opératoire ou d’hospitalisation.</p></div>'}`;
+}
+
 function vSettings(){
   const le=S.settings.lastExport;
   return `<div class="vhead"><h2>⚙️ Réglages</h2></div>
@@ -455,7 +479,7 @@ function vSettings(){
   <p class="disclaimer">Suivi médical · application locale hors ligne · aucune donnée n’est envoyée sur Internet.<br>Classifications indicatives (tension : ESH 2023 ; glycémie : seuils usuels non diabétiques). Demandez à votre médecin vos objectifs personnels.</p>`;
 }
 
-const RENDER={home:vHome,bp:vBP,glu:vGlu,lab:vLab,rx:vRx,settings:vSettings};
+const RENDER={home:vHome,bp:vBP,glu:vGlu,lab:vLab,rx:vRx,op:vOp,settings:vSettings};
 const AFTER={bp:chartBP,glu:chartGlu,lab:chartLab,settings:()=>{if(gClientId())ensureGIS().catch(()=>{})}};
 function render(){
   $('#nav').innerHTML=VIEWS.map(([k,i,l])=>`<button data-go="${k}" class="${S.view===k?'on':''}"><span class="i">${i}</span><span>${l}</span></button>`).join('');
@@ -473,7 +497,7 @@ const COMMON=[['Glycémie à jeun','g/L'],['HbA1c','%'],['Cholestérol total','g
 function lastParam(name){const k=normKey(name);for(const l of recs('lab'))for(const r of l.results||[])if(normKey(r.name)===k)return r;return null}
 const resRow=(r={})=>`<div class="row res"><input data-a="n" class="rn" placeholder="Paramètre" list="paramList" value="${esc(r.name||'')}"><input data-a="v" class="rv" inputmode="decimal" placeholder="Valeur" value="${esc(r.value??'')}"><input data-a="u" class="ru" placeholder="Unité" value="${esc(r.unit||'')}"><input data-a="mn" class="rmin" inputmode="decimal" placeholder="Min" value="${esc(r.min??'')}"><input data-a="mx" class="rmax" inputmode="decimal" placeholder="Max" value="${esc(r.max??'')}"><button type="button" data-a="x" class="x" data-rmrow title="Retirer">✕</button></div>`;
 const medRow=(m={})=>`<div class="row med"><input data-a="n" class="mn" placeholder="Médicament et dosage" list="medList" value="${esc(m.name||'')}"><input data-a="d" class="md" placeholder="Posologie (ex. 1 cp matin et soir)" value="${esc(m.dose||'')}"><input data-a="du" class="mdu" placeholder="Durée" value="${esc(m.dur||'')}"><button type="button" data-a="x" class="x" data-rmrow title="Retirer">✕</button></div>`;
-const filesField=()=>`<div class="sub">Pièces jointes (PDF, photos)</div><div class="files" id="curFiles"></div><input type="file" id="newFiles" multiple accept="image/*,application/pdf"><p class="hint">Sur téléphone, vous pouvez prendre l’ordonnance ou le résultat en photo. Les photos sont compressées automatiquement.</p>`;
+const filesField=()=>`<div class="sub">Pièces jointes (PDF, photos)</div><div class="files" id="curFiles"></div><input type="file" id="newFiles" multiple accept="image/*,application/pdf"><p class="hint">Sur téléphone, vous pouvez prendre le document en photo. Les photos sont compressées automatiquement.</p>`;
 
 async function compressImage(file){
   if(!/^image\/(jpeg|png|webp|heic|heif)/.test(file.type)||file.size<500e3)return file;
@@ -486,7 +510,7 @@ async function compressImage(file){
 function openForm(type,orig){
   const isNew=!orig,r=orig?structuredClone(orig):{id:uid(),type,profile:S.profile,files:[]};
   let keep=[...(r.files||[])];const removed=[];
-  const T={bp:'tension',glu:'glycémie',lab:'analyse médicale',rx:'ordonnance'}[type];
+  const T={bp:'tension',glu:'glycémie',lab:'analyse médicale',rx:'ordonnance',op:'opération'}[type];
   let body='';
   if(type==='bp')body=`<div class="frow">${F('Date et heure',I('date',r.date||nowLocal(),'type="datetime-local" required'))}</div>
     <div class="frow">${F('Systolique (mmHg)',I('sys',r.sys,'inputmode="numeric" required placeholder="ex. 128" autofocus'))}${F('Diastolique (mmHg)',I('dia',r.dia,'inputmode="numeric" required placeholder="ex. 82"'))}${F('Pouls (bpm)',I('pulse',r.pulse,'inputmode="numeric" placeholder="ex. 70"'))}</div>
@@ -509,6 +533,14 @@ function openForm(type,orig){
     ${F('Notes',`<textarea name="note">${esc(r.note||'')}</textarea>`)}${filesField()}
     <datalist id="medList">${medsKnown.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
     <datalist id="specList">${['Généraliste','Cardiologue','Endocrinologue','Diabétologue','Néphrologue','Neurologue','Ophtalmologue','Pneumologue','Rhumatologue','Dermatologue'].map(n=>`<option value="${n}">`).join('')}</datalist>`}
+  if(type==='op')body=`${F('Intervention',I('name',r.name,'required autofocus placeholder="ex. Cholécystectomie, prothèse de hanche…"'))}
+    <div class="frow" style="margin-top:10px">${F('Date de l’opération',I('date',r.date||today(),'type="date" required'))}${F('Date de sortie',I('discharge',r.discharge,'type="date"'))}</div>
+    <div class="frow">${F('Établissement',I('hospital',r.hospital,'placeholder="Hôpital, clinique…" list="hospList"'))}${F('Chirurgien',I('surgeon',r.surgeon,'placeholder="Dr …"'))}${F('Spécialité',I('specialty',r.specialty,'list="surgSpec" placeholder="ex. orthopédie"'))}</div>
+    <div class="frow">${F('Anesthésie',SEL('anesthesia',[['',''],...Object.entries(ANESTH)],r.anesthesia))}${F('Rendez-vous de contrôle',I('followUp',r.followUp,'type="date"'))}</div>
+    ${F('Complications',I('complications',r.complications,'placeholder="Aucune, infection, saignement…"'))}
+    <div style="margin-top:10px">${F('Compte rendu / notes',`<textarea name="note" placeholder="Résumé du compte rendu, consignes de sortie, matériel posé…">${esc(r.note||'')}</textarea>`)}</div>${filesField()}
+    <datalist id="hospList">${[...new Set(recs('op').map(o=>o.hospital).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+    <datalist id="surgSpec">${['Chirurgie générale / digestive','Orthopédie','Cardiaque','Vasculaire','Urologie','Gynécologie','ORL','Ophtalmologie','Neurochirurgie','Thoracique','Plastique','Dentaire / maxillo-faciale'].map(n=>`<option value="${n}">`).join('')}</datalist>`;
   const d=$('#dlg');
   d.innerHTML=`<form id="frm" novalidate><header><h3>${isNew?'Ajouter':'Modifier'} : ${T}</h3><button type="button" class="x" data-close>✕</button></header><div class="fbody">${body}</div>
   <footer>${isNew?'':`<button type="button" class="btn danger" data-delform style="margin-right:auto">Supprimer</button>`}<button type="button" class="btn" data-close>Annuler</button><button class="btn primary">Enregistrer</button></footer></form>`;
@@ -543,7 +575,10 @@ function openForm(type,orig){
         Object.assign(r,{value:+gl.toFixed(4),ctx:g('ctx')})}
       if(type==='lab'){Object.assign(r,{lab:g('lab'),doctor:g('doctor'),results:$$('#rows .row',d).map(x=>({name:$('.rn',x).value.trim(),value:$('.rv',x).value.trim(),unit:$('.ru',x).value.trim(),min:$('.rmin',x).value.trim(),max:$('.rmax',x).value.trim()})).filter(x=>x.name&&x.value)})}
       if(type==='rx'){Object.assign(r,{doctor:g('doctor'),specialty:g('specialty'),end:g('end'),renew:!!g('renew'),meds:$$('#rows .row',d).map(x=>({name:$('.mn',x).value.trim(),dose:$('.md',x).value.trim(),dur:$('.mdu',x).value.trim()})).filter(x=>x.name)})}
-      if(type==='lab'||type==='rx'){
+      if(type==='op'){if(!g('name'))return alert('Veuillez indiquer l’intervention.');
+        if(g('discharge')&&g('discharge')<g('date'))return alert('La date de sortie est antérieure à la date de l’opération.');
+        Object.assign(r,{name:g('name'),discharge:g('discharge'),hospital:g('hospital'),surgeon:g('surgeon'),specialty:g('specialty'),anesthesia:g('anesthesia'),followUp:g('followUp'),complications:g('complications')})}
+      if(type==='lab'||type==='rx'||type==='op'){
         for(const f of removed)await del('files',f.id);
         removeFolderFiles(removed);
         for(const file of $('#newFiles',d).files){const b=await compressImage(file),id=uid(),mime=b.type||file.type||'application/octet-stream';

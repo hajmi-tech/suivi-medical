@@ -1,6 +1,6 @@
 # Suivi médical — notes pour Claude
 
-PWA personnelle de suivi de santé (tension, glycémie, analyses, ordonnances) pour Mac, Linux et Android.
+PWA personnelle de suivi de santé (tension, glycémie, analyses, ordonnances, opérations) pour Mac, Linux et Android.
 Interface et textes **en français**. Guide utilisateur : `LISEZMOI.md`.
 
 ## Architecture
@@ -12,7 +12,8 @@ Interface et textes **en français**. Guide utilisateur : `LISEZMOI.md`.
 - Données : IndexedDB `suivi-medical`, stores `records` (keyPath `id`), `files` (blobs des pièces jointes), `meta` (clé/valeur : `profiles`, `settings`, `current`, `device`, `syncDir`).
 
 ## Modèle de données
-- `records` : `{id, type:'bp'|'glu'|'lab'|'rx', profile, date, updatedAt, ...}`.
+- `records` : `{id, type:'bp'|'glu'|'lab'|'rx'|'op', profile, date, updatedAt, ...}`.
+  Ajouter un type = vue `vX` dans `RENDER`, entrée `VIEWS`, branche dans `openForm` (formulaire + enregistrement).
   - Glycémie stockée **toujours en g/L** (`value`) ; conversion d'affichage via `GU` / `gDisp` / `gFrom`.
   - Résultats d'analyses : valeurs en **chaînes** (accepte `6,9`, `<0.5`) ; `num()` pour le numérique.
   - Pièces jointes : `files:[{id,name,mime}]` dans le record, blob dans le store `files`.
