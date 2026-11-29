@@ -1,0 +1,41 @@
+# Suivi médical — notes pour Claude
+
+PWA personnelle de suivi de santé (tension, glycémie, analyses, ordonnances) pour Mac, Linux et Android.
+Interface et textes **en français**. Guide utilisateur : `LISEZMOI.md`.
+
+## Architecture
+- **Aucune étape de build, aucune dépendance** : tout est dans `index.html` (CSS + JS inline, ~900 lignes).
+  Ne pas introduire de framework, bundler ou CDN (l'app doit fonctionner hors ligne).
+- `sw.js` : cache réseau-d'abord. **Incrémenter `CACHE` (`suivi-medical-vN`)** quand la liste `ASSETS` change.
+- `config.js` : `window.SUIVI_CONFIG.googleClientId` (ID client OAuth, non secret).
+- `lancer.sh` : serveur local `http://localhost:8765` (l'origine fixe compte : les données IndexedDB y sont liées).
+- Données : IndexedDB `suivi-medical`, stores `records` (keyPath `id`), `files` (blobs des pièces jointes), `meta` (clé/valeur : `profiles`, `settings`, `current`, `device`, `syncDir`).
+
+## Modèle de données
+- `records` : `{id, type:'bp'|'glu'|'lab'|'rx', profile, date, updatedAt, ...}`.
+  - Glycémie stockée **toujours en g/L** (`value`) ; conversion d'affichage via `GU` / `gDisp` / `gFrom`.
+  - Résultats d'analyses : valeurs en **chaînes** (accepte `6,9`, `<0.5`) ; `num()` pour le numérique.
+  - Pièces jointes : `files:[{id,name,mime}]` dans le record, blob dans le store `files`.
+- **Suppression = pierre tombale** `{id,type,profile,date,deleted:true,updatedAt}` (jamais de delete réel),
+  idem profils (`deleted:true`). Toujours filtrer via `recs()` / `profs()`.
+- Toute écriture passe par `saveRec()` (met `updatedAt` et appelle `markDirty()` pour la synchro).
+
+## Synchronisation (ne pas casser la compatibilité du format)
+Dossier partagé : `appareils/<deviceId>.json` (chaque appareil n'écrit **que** le sien → pas de conflit Drive/Insync)
+et `fichiers/<fileId><ext>`. Fusion `mergeData()` : le `updatedAt` le plus récent l'emporte.
+Deux backends de même interface (`ready, listDevices, writeDevice, listFiles, putFile, removeFile`) :
+- `FolderBE` : File System Access API (Chrome/Edge desktop), handle stocké dans `meta.syncDir`.
+- `DriveBE` : API Drive v3 + Google Identity Services (token 1 h, scope `drive`). `gdConnect()` doit être
+  appelé **sans `await` préalable** dans le gestionnaire de clic (sinon la popup Google est bloquée).
+
+## Règles
+- **Ne jamais committer ni publier `donnees/`** ni de `.json` d'export (données de santé) — cf. `.gitignore`.
+- Échapper tout contenu utilisateur avec `esc()` dans les templates HTML.
+- Saisie numérique : `inputmode="decimal"` + `num()` (virgule française), pas `type=number`.
+- Classifications (`bpClass` ESH 2023, `gluClass`) indicatives ; garder la mention « ne remplace pas l'avis médical ».
+- Graphiques : SVG maison `drawChart()` ; couleurs via variables CSS (`--s1`, `--s2`), thème clair/sombre.
+
+## Tests
+Pas de suite de tests dans le dépôt. Vérification manuelle ou via Playwright (Chrome installé, `channel:'chrome'`)
+sur `python3 -m http.server 8765` : saisie, export/import, synchro dossier (OPFS en guise de dossier),
+synchro Drive (API simulée avec `page.route('https://www.googleapis.com/**')`).

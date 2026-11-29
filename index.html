@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Suivi médical</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1d6fd1">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f5f6f8;--surface:#ffffff;--surface-2:#f0f2f5;--border:#e1e4e9;--grid:#eceef1;
+  --text:#191919;--text-2:#666666;--accent:#1d6fd1;--accent-ink:#ffffff;
+  --s1:#257de0;--s2:#f47230;
+  --good:#0a7d2c;--good-bg:#e2f4e6;--warn:#7a5200;--warn-bg:#fff1c7;
+  --serious:#a3400b;--serious-bg:#ffe3d1;--critical:#b3261e;--critical-bg:#fde1df;
+  --band:rgba(10,125,44,.09);
+}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme:dark;
+    --bg:#111111;--surface:#191919;--surface-2:#232323;--border:#323232;--grid:#2a2a2a;
+    --text:#efefef;--text-2:#9c9c9c;--accent:#4a9af0;--accent-ink:#0b0b0b;
+    --s1:#338ced;--s2:#e76624;
+    --good:#6fd38a;--good-bg:#16301f;--warn:#f2c14e;--warn-bg:#382d0f;
+    --serious:#ff9a66;--serious-bg:#3b2114;--critical:#ff7b72;--critical-bg:#3d1917;
+    --band:rgba(111,211,138,.09);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#111111;--surface:#191919;--surface-2:#232323;--border:#323232;--grid:#2a2a2a;
+  --text:#efefef;--text-2:#9c9c9c;--accent:#4a9af0;--accent-ink:#0b0b0b;
+  --s1:#338ced;--s2:#e76624;
+  --good:#6fd38a;--good-bg:#16301f;--warn:#f2c14e;--warn-bg:#382d0f;
+  --serious:#ff9a66;--serious-bg:#3b2114;--critical:#ff7b72;--critical-bg:#3d1917;
+  --band:rgba(111,211,138,.09);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif;background:var(--bg);color:var(--text);padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+a{color:var(--accent)}
+.sticky{position:sticky;top:0;z-index:10}
+header.top{display:flex;align-items:center;gap:10px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));background:var(--surface);border-bottom:1px solid var(--border)}
+.brand{font-weight:650;font-size:17px;flex:1;display:flex;gap:8px;align-items:center;min-width:0}
+.brand img{width:26px;height:26px}
+header select{font:inherit;font-size:14px;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:6px 8px;max-width:45vw}
+.iconbtn{border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:8px;min-width:34px;height:34px;cursor:pointer;font-size:16px;padding:0 6px}
+.iconbtn[hidden]{display:none}
+.iconbtn.alert{border-color:var(--critical);background:var(--critical-bg)}
+.iconbtn.busy{opacity:.6}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;margin:0 0 12px}
+.kv dt{color:var(--text-2)}.kv dd{margin:0}
+nav#nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+nav#nav button{flex:1;border:0;background:none;color:var(--text-2);padding:7px 1px 6px;font:inherit;font-size:10.5px;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
+nav#nav .i{font-size:20px;line-height:1.2}
+nav#nav button.on{color:var(--accent);font-weight:650}
+@media (min-width:760px){
+  body{padding-bottom:24px}
+  nav#nav{position:static;justify-content:center;border-top:0;border-bottom:1px solid var(--border);padding:0 8px}
+  nav#nav button{flex:0 0 auto;flex-direction:row;font-size:14px;padding:10px 14px;gap:6px;border-bottom:2px solid transparent}
+  nav#nav button.on{border-bottom-color:var(--accent)}
+  nav#nav .i{font-size:16px}
+}
+main{max-width:1000px;margin:0 auto;padding:16px}
+h2{margin:0;font-size:21px}
+h3{margin:0 0 8px;font-size:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;margin-bottom:14px}
+.grid .card{margin:0}
+.card.link{cursor:pointer}
+.card.link:hover{border-color:var(--accent)}
+.big{font-size:30px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.15}
+.big small{font-size:14px;font-weight:500;color:var(--text-2)}
+.muted{color:var(--text-2)}
+.small{font-size:13px}
+.empty{color:var(--text-2);text-align:center;padding:22px 8px}
+.badge{display:inline-flex;gap:4px;align-items:center;font-size:12.5px;font-weight:650;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.lv-good{color:var(--good);background:var(--good-bg)}
+.lv-warn{color:var(--warn);background:var(--warn-bg)}
+.lv-serious{color:var(--serious);background:var(--serious-bg)}
+.lv-critical{color:var(--critical);background:var(--critical-bg)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:9px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:600}
+.btn.danger{color:var(--critical);border-color:var(--critical)}
+.btn.sm{padding:4px 9px;font-size:13px}
+.vhead{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin:2px 0 14px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:9px;overflow:hidden;margin-bottom:12px;background:var(--surface)}
+.seg button{font:inherit;font-size:13px;border:0;background:none;color:var(--text-2);padding:6px 12px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--border)}
+.seg button.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.stat span{color:var(--text-2);font-size:12.5px}
+.tblwrap{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+.tbl th,.tbl td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--border);vertical-align:top}
+.tbl th{font-size:12px;color:var(--text-2);font-weight:600}
+.tbl td.r{text-align:right;white-space:nowrap}
+.hi{color:var(--critical);font-weight:650}
+.lo{color:var(--s1);font-weight:650}
+.chart{position:relative;min-height:240px}
+.chart svg{display:block;width:100%;height:240px;touch-action:pan-y;overflow:visible}
+.chart text{font:11px system-ui,sans-serif;fill:var(--text-2)}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 9px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.18);white-space:nowrap;display:none;z-index:2;color:var(--text)}
+.tip .d{color:var(--text-2);margin-bottom:2px}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--text-2);margin-bottom:6px;flex-wrap:wrap}
+.sw{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.hint{font-size:12.5px;color:var(--text-2);margin:6px 0 0}
+.notice{background:var(--warn-bg);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+.meds{list-style:none;margin:0;padding:0}
+.meds li{padding:6px 0;border-bottom:1px solid var(--border)}
+.meds li:last-child{border-bottom:0}
+details.lab{padding:0}
+details.lab summary{cursor:pointer;padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;list-style:none}
+details.lab summary::-webkit-details-marker{display:none}
+details.lab summary::before{content:"▸";color:var(--text-2)}
+details.lab[open] summary::before{content:"▾"}
+details.lab .inner{padding:0 16px 14px}
+.files{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{font:inherit;border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:999px;padding:4px 11px;font-size:12.5px;cursor:pointer}
+.chip:hover{border-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.sel{font:inherit;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:7px 9px;font-size:15px;max-width:100%}
+dialog{border:0;border-radius:14px;padding:0;width:min(680px,96vw);max-height:92vh;background:var(--surface);color:var(--text);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog form,dialog .dwrap{display:flex;flex-direction:column;max-height:92vh}
+dialog header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border)}
+dialog header h3{margin:0}
+.fbody{overflow:auto;padding:14px 16px}
+dialog footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--border)}
+.x{border:0;background:none;color:var(--text-2);font-size:18px;cursor:pointer;padding:4px 8px}
+.frow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:10px}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--text-2)}
+.fld input,.fld select,.fld textarea,.row input{font:inherit;font-size:16px;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
+.fld textarea{min-height:60px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.sub{font-size:13px;font-weight:650;color:var(--text-2);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.03em}
+.row{display:grid;gap:6px;margin-bottom:6px;align-items:center}
+.row.res{grid-template-columns:2.2fr 1fr 1fr .8fr .8fr auto;grid-template-areas:"n v u mn mx x"}
+.row.med{grid-template-columns:2fr 2fr 1.2fr auto;grid-template-areas:"n d du x"}
+.row [data-a=n]{grid-area:n}.row [data-a=v]{grid-area:v}.row [data-a=u]{grid-area:u}.row [data-a=mn]{grid-area:mn}.row [data-a=mx]{grid-area:mx}.row [data-a=x]{grid-area:x}.row [data-a=d]{grid-area:d}.row [data-a=du]{grid-area:du}
+@media (max-width:600px){
+  .row{padding-bottom:8px;border-bottom:1px dashed var(--border)}
+  .row.res{grid-template-columns:1fr 1fr 1fr 1fr auto;grid-template-areas:"n n n n x" "v u mn mx ."}
+  .row.med{grid-template-columns:1fr 1fr auto;grid-template-areas:"n n x" "d du ."}
+  .hide-m{display:none}
+}
+.viewer img{max-width:100%;max-height:70vh;display:block;margin:0 auto;border-radius:8px}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+#toast.on{opacity:1}
+.disclaimer{font-size:12px;color:var(--text-2);text-align:center;margin:20px 0 8px}
+@media print{
+  .sticky,nav,.btn,.actions,.seg,.quick,.noprint,#toast{display:none!important}
+  body{background:#fff;color:#000;padding:0}
+  .card{border:0;padding:0;break-inside:avoid}
+  .print-title{display:block!important}
+}
+.print-title{display:none}
+</style>
+</head>
+<body>
+<div class="sticky">
+  <header class="top">
+    <div class="brand"><img src="icon.svg" alt=""><span>Suivi médical</span></div>
+    <select id="profileSel" aria-label="Profil"></select>
+    <button class="iconbtn" id="syncBtn" hidden title="Synchronisation">☁️</button>
+    <button class="iconbtn" id="themeBtn" title="Thème clair / sombre">◐</button>
+  </header>
+  <nav id="nav"></nav>
+</div>
+<main id="main"></main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script src="config.js"></script>
+<script>
+'use strict';
+/* ---------- utilitaires ---------- */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toDate=s=>new Date(s&&s.length===10?s+'T00:00':s);
+const nowLocal=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
+const today=()=>nowLocal().slice(0,10);
+const fmtD=s=>{if(!s)return'';const d=toDate(s);if(isNaN(d))return'';const o={day:'2-digit',month:'2-digit',year:'numeric'};if(s.length>10){o.hour='2-digit';o.minute='2-digit'}return d.toLocaleString('fr-FR',o)};
+const num=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).replace(',','.').replace(/\s/g,''));return isNaN(n)?null:n};
+const fr=(v,d=0)=>v==null?'—':Number(v).toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const normKey=s=>String(s||'').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+const blobToDataURL=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b)});
+
+/* ---------- base de données locale (IndexedDB) ---------- */
+let db;
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('suivi-medical',1);
+  r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('records',{keyPath:'id'});d.createObjectStore('files',{keyPath:'id'});d.createObjectStore('meta',{keyPath:'key'})};
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function tx(store,mode,fn){return new Promise((res,rej)=>{const t=db.transaction(store,mode);const req=fn(t.objectStore(store));let out;if(req)req.onsuccess=()=>out=req.result;t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+const put=(s,v)=>tx(s,'readwrite',o=>o.put(v));
+const del=(s,k)=>tx(s,'readwrite',o=>o.delete(k));
+const get=(s,k)=>tx(s,'readonly',o=>o.get(k));
+const all=s=>tx(s,'readonly',o=>o.getAll());
+const keys=s=>tx(s,'readonly',o=>o.getAllKeys());
+const saveMeta=(k,v)=>put('meta',{key:k,value:v});
+
+/* ---------- état ---------- */
+const S={records:[],profiles:[],profile:null,settings:{gluUnit:'g/L',lastExport:null},view:'home',range:{bp:30,glu:30},gluCtx:'',labParam:''};
+async function load(){
+  db=await openDB();
+  S.records=await all('records');
+  const m=Object.fromEntries((await all('meta')).map(x=>[x.key,x.value]));
+  S.profiles=m.profiles||[];Object.assign(S.settings,m.settings||{});
+  await ensureProfile();
+  S.profile=profs().some(p=>p.id===m.current)?m.current:profs()[0].id;
+}
+const profs=()=>S.profiles.filter(p=>!p.deleted);
+async function ensureProfile(){if(!profs().length){S.profiles.push({id:uid(),name:'Moi',auto:true,updatedAt:Date.now()});await saveMeta('profiles',S.profiles)}}
+const recs=type=>S.records.filter(r=>r.type===type&&r.profile===S.profile&&!r.deleted).sort((a,b)=>b.date.localeCompare(a.date));
+const profileName=()=>(S.profiles.find(p=>p.id===S.profile)||{}).name||'';
+async function saveRec(r){r.updatedAt=Date.now();await put('records',r);const i=S.records.findIndex(x=>x.id===r.id);if(i>=0)S.records[i]=r;else S.records.push(r);markDirty()}
+async function removeRec(r){
+  if(!confirm('Supprimer définitivement cet élément ?'))return;
+  for(const f of r.files||[])await del('files',f.id);
+  removeFolderFiles(r.files);
+  await saveRec({id:r.id,type:r.type,profile:r.profile,date:r.date,deleted:true});
+  toast('Supprimé');render();
+}
+const byId=id=>S.records.find(r=>r.id===id);
+
+/* ---------- classifications (indicatives) ---------- */
+const LV_ICON={good:'✓',warn:'!',serious:'▲',critical:'⚠'};
+const badge=c=>c?`<span class="badge lv-${c.lvl}">${LV_ICON[c.lvl]} ${esc(c.label)}</span>`:'';
+// Classification ESH 2023 (mesure au cabinet) ; seuil d'automesure 135/85
+function bpClass(s,d){
+  if(s<90||d<60)return{label:'Basse',lvl:'warn'};
+  const C=[[180,110,'HTA grade 3','critical'],[160,100,'HTA grade 2','critical'],[140,90,'HTA grade 1','serious'],[130,85,'Normale haute','warn'],[120,80,'Normale','good']];
+  for(const [cs,cd,label,lvl] of C)if(s>=cs||d>=cd)return{label,lvl};
+  return{label:'Optimale',lvl:'good'};
+}
+const GCTX={jeun:'À jeun',avant:'Avant repas',apres:'2 h après repas',coucher:'Au coucher',autre:'Autre'};
+function gluClass(v,ctx){ // v en g/L
+  if(v<0.70)return{label:'Hypoglycémie',lvl:'critical'};
+  if(ctx==='jeun'||ctx==='avant'){
+    if(v<=1.00)return{label:'Normale',lvl:'good'};
+    if(v<1.26)return{label:'Limite',lvl:'warn'};
+    if(v<2.50)return{label:'Élevée',lvl:'serious'};
+    return{label:'Très élevée',lvl:'critical'};
+  }
+  if(v<1.40)return{label:'Normale',lvl:'good'};
+  if(v<2.00)return{label:'Limite',lvl:'warn'};
+  if(v<3.00)return{label:'Élevée',lvl:'serious'};
+  return{label:'Très élevée',lvl:'critical'};
+}
+const GU={'g/L':{f:1,dec:2},'mg/dL':{f:100,dec:0},'mmol/L':{f:5.551,dec:1}};
+const gU=()=>S.settings.gluUnit;
+const gDisp=v=>fr(v*GU[gU()].f,GU[gU()].dec);
+const gRaw=v=>+(v*GU[gU()].f).toFixed(GU[gU()].dec);
+const gFrom=v=>v/GU[gU()].f;
+function labFlag(r){const v=num(r.value),mn=num(r.min),mx=num(r.max);if(v==null)return'';if(mx!=null&&v>mx)return'H';if(mn!=null&&v<mn)return'B';return''}
+const isActive=r=>!r.end||r.end>=today();
+const inRange=(list,days)=>days?list.filter(r=>toDate(r.date)>=Date.now()-days*864e5):list;
+
+/* ---------- graphique SVG (léger, hors ligne) ---------- */
+function niceStep(span,n){const raw=span/n,p=Math.pow(10,Math.floor(Math.log10(raw))),e=raw/p;return(e<1.5?1:e<3?2:e<7?5:10)*p}
+function drawChart(el,{series,refs=[],band=null,fmt=v=>fr(v)}){
+  const pts=series.flatMap(s=>s.pts);
+  if(!pts.length){el.innerHTML='<p class="empty">Pas de données sur cette période.</p>';return}
+  const W=Math.max(280,el.clientWidth),H=240,multi=series.length>1;
+  const m={l:42,r:multi?78:14,t:12,b:26};
+  let t0=Math.min(...pts.map(p=>p.t)),t1=Math.max(...pts.map(p=>p.t));
+  if(t1-t0<864e5){t0-=432e5;t1+=432e5}
+  const vals=pts.map(p=>p.v).concat(refs.map(r=>r.y));if(band)vals.push(band[0],band[1]);
+  let lo=Math.min(...vals),hi=Math.max(...vals);if(lo===hi){lo-=Math.abs(lo)*.1||1;hi+=Math.abs(hi)*.1||1}
+  const step=niceStep(hi-lo,4);const y0=Math.floor(lo/step)*step,y1=Math.ceil(hi/step)*step;
+  const X=t=>m.l+(t-t0)/(t1-t0)*(W-m.l-m.r), Y=v=>H-m.b-(v-y0)/(y1-y0)*(H-m.t-m.b);
+  const dec=step<1?(String(step).split('.')[1]||'').length:0;
+  let g='';
+  if(band){const a=Math.max(band[0],y0),b=Math.min(band[1],y1);if(b>a)g+=`<rect x="${m.l}" y="${Y(b)}" width="${W-m.l-m.r}" height="${Y(a)-Y(b)}" style="fill:var(--band)"/>`}
+  for(let v=y0;v<=y1+step/1e6;v+=step){const y=Y(v);g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" style="stroke:var(--grid)"/><text x="${m.l-6}" y="${y+4}" text-anchor="end">${fr(v,dec)}</text>`}
+  const span=t1-t0,nx=Math.max(2,Math.min(6,Math.floor((W-m.l-m.r)/90)));
+  const xf=span>400*864e5?{month:'2-digit',year:'2-digit'}:{day:'2-digit',month:'2-digit'};
+  for(let i=0;i<=nx;i++){const t=t0+span*i/nx;g+=`<text x="${X(t)}" y="${H-6}" text-anchor="${i===0?'start':i===nx?'end':'middle'}">${new Date(t).toLocaleDateString('fr-FR',xf)}</text>`}
+  for(const r of refs){const y=Y(r.y);g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke-dasharray="5 4" style="stroke:var(--text-2);opacity:.55"/><text x="${m.l+4}" y="${y-4}">${esc(r.label)}</text>`}
+  const showMarkers=pts.length/series.length<=80;
+  const labels=[];
+  series.forEach(s=>{
+    const P=s.pts.slice().sort((a,b)=>a.t-b.t);if(!P.length)return;
+    g+=`<path d="${P.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+','+Y(p.v).toFixed(1)).join('')}" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" style="stroke:var(${s.c})"/>`;
+    if(showMarkers)for(const p of P)g+=`<circle cx="${X(p.t)}" cy="${Y(p.v)}" r="4" stroke-width="2" style="fill:var(${s.c});stroke:var(--surface)"/>`;
+    const L=P[P.length-1];labels.push({y:Y(L.v),x:X(L.t),name:s.name});
+  });
+  if(multi){labels.sort((a,b)=>a.y-b.y);for(let i=1;i<labels.length;i++)if(labels[i].y-labels[i-1].y<14)labels[i].y=labels[i-1].y+14;
+    for(const l of labels)g+=`<text x="${l.x+9}" y="${l.y+4}">${esc(l.name)}</text>`}
+  g+=`<line class="xh" y1="${m.t}" y2="${H-m.b}" style="stroke:var(--text-2);display:none"/><g class="hv"></g>`;
+  g+=`<rect class="ov" x="${m.l}" y="0" width="${W-m.l-m.r}" height="${H}" fill="transparent"/>`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Graphique">${g}</svg><div class="tip"></div>`;
+  const svg=$('svg',el),tip=$('.tip',el),xh=$('.xh',el),hv=$('.hv',el);
+  const times=[...new Set(pts.map(p=>p.t))].sort((a,b)=>a-b);
+  const move=e=>{
+    const rc=svg.getBoundingClientRect(),mx=(e.clientX-rc.left)*W/rc.width;
+    let best=times[0];for(const t of times)if(Math.abs(X(t)-mx)<Math.abs(X(best)-mx))best=t;
+    const x=X(best);xh.setAttribute('x1',x);xh.setAttribute('x2',x);xh.style.display='';
+    let rows='',dots='';
+    for(const s of series){const p=s.pts.find(p=>p.t===best);if(!p)continue;
+      rows+=`<div>${multi?`<span class="sw" style="background:var(${s.c})"></span>${esc(s.name)} : `:''}<b>${fmt(p.v)}</b>${p.note?' <span class="muted">· '+esc(p.note)+'</span>':''}</div>`;
+      dots+=`<circle cx="${x}" cy="${Y(p.v)}" r="6" stroke-width="2" style="fill:var(${s.c});stroke:var(--surface)"/>`}
+    hv.innerHTML=dots;
+    tip.innerHTML=`<div class="d">${new Date(best).toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</div>${rows}`;
+    tip.style.display='block';
+    const px=x*rc.width/W,tw=tip.offsetWidth;
+    tip.style.left=Math.max(0,Math.min(rc.width-tw,px+12>rc.width-tw?px-tw-12:px+12))+'px';
+  };
+  const leave=()=>{tip.style.display='none';xh.style.display='none';hv.innerHTML=''};
+  svg.addEventListener('pointermove',move);svg.addEventListener('pointerdown',move);svg.addEventListener('pointerleave',leave);
+}
+const legend=series=>series.length>1?`<div class="legend">${series.map(s=>`<span><span class="sw" style="background:var(${s.c})"></span>${esc(s.name)}</span>`).join('')}</div>`:'';
+
+/* ---------- vues ---------- */
+const VIEWS=[['home','🏠','Accueil'],['bp','❤️','Tension'],['glu','🩸','Glycémie'],['lab','🧪','Analyses'],['rx','💊','Ordonnances'],['settings','⚙️','Réglages']];
+const rangeBar=k=>`<div class="seg" role="group" aria-label="Période">${[[7,'7 j'],[30,'30 j'],[90,'3 mois'],[365,'1 an'],[0,'Tout']].map(([d,l])=>`<button data-range="${k}:${d}" class="${S.range[k]===d?'on':''}">${l}</button>`).join('')}</div>`;
+const stat=(label,val,unit='')=>`<div class="stat"><span>${label}</span><b>${val}${unit?` <small class="muted small">${unit}</small>`:''}</b></div>`;
+const editBtns=r=>`<span class="noprint"><button class="btn sm" data-edit="${r.id}" title="Modifier">✏️</button> <button class="btn sm" data-del="${r.id}" title="Supprimer">🗑</button></span>`;
+const fileChips=files=>(files||[]).length?`<div class="files">${files.map(f=>`<button class="chip" data-file="${f.id}">${/^image\//.test(f.mime)?'🖼':'📄'} ${esc(f.name)}</button>`).join('')}</div>`:'';
+const printTitle=t=>`<div class="print-title"><h2>${t} — ${esc(profileName())}</h2><p class="muted">Édité le ${new Date().toLocaleDateString('fr-FR')}</p></div>`;
+
+function vHome(){
+  const bp=recs('bp')[0],g=recs('glu')[0],labs=recs('lab'),rx=recs('rx').filter(isActive);
+  const le=S.settings.lastExport,old=!le||Date.now()-le>30*864e5,has=S.records.some(r=>!r.deleted);
+  const bp7=inRange(recs('bp'),7);
+  return `${syncNotice()}${has&&old&&!backend()?`<div class="notice">💾 ${le?'Dernière sauvegarde le '+new Date(le).toLocaleDateString('fr-FR'):'Aucune sauvegarde pour l’instant'} — pensez à <a href="#" data-go="settings">exporter vos données</a> (ex. dans Google Drive).</div>`:''}
+  <div class="quick">
+    <button class="btn primary" data-add="bp">❤️ + Tension</button>
+    <button class="btn primary" data-add="glu">🩸 + Glycémie</button>
+    <button class="btn" data-add="lab">🧪 + Analyse</button>
+    <button class="btn" data-add="rx">💊 + Ordonnance</button>
+  </div>
+  <div class="grid">
+    <section class="card link" data-go="bp"><h3>❤️ Dernière tension</h3>
+      ${bp?`<div class="big">${bp.sys}/${bp.dia} <small>mmHg</small></div><p style="margin:6px 0">${badge(bpClass(bp.sys,bp.dia))}</p>
+      <div class="muted small">${fmtD(bp.date)}${bp.pulse?' · pouls '+bp.pulse+' bpm':''}</div>
+      ${bp7.length>1?`<div class="muted small">Moyenne 7 j : ${Math.round(avg(bp7.map(r=>r.sys)))}/${Math.round(avg(bp7.map(r=>r.dia)))} (${bp7.length} mesures)</div>`:''}`
+      :'<p class="empty">Aucune mesure</p>'}
+    </section>
+    <section class="card link" data-go="glu"><h3>🩸 Dernière glycémie</h3>
+      ${g?`<div class="big">${gDisp(g.value)} <small>${gU()}</small></div><p style="margin:6px 0">${badge(gluClass(g.value,g.ctx))}</p>
+      <div class="muted small">${fmtD(g.date)} · ${GCTX[g.ctx]||''}</div>`:'<p class="empty">Aucune mesure</p>'}
+    </section>
+    <section class="card link" data-go="rx"><h3>💊 Traitements en cours</h3>
+      ${rx.length?`<ul class="meds">${rx.flatMap(r=>(r.meds||[]).map(m=>`<li><b>${esc(m.name)}</b>${m.dose?` — ${esc(m.dose)}`:''}<div class="muted small">${esc(r.doctor||'')}${r.end?' · jusqu’au '+fmtD(r.end):''}</div></li>`)).join('')}</ul>`:'<p class="empty">Aucune ordonnance en cours</p>'}
+    </section>
+    <section class="card link" data-go="lab"><h3>🧪 Dernières analyses</h3>
+      ${labs.length?`<ul class="meds">${labs.slice(0,3).map(l=>{const ab=(l.results||[]).filter(labFlag).length;return`<li><b>${fmtD(l.date)}</b> ${esc(l.lab||'')}<div class="muted small">${(l.results||[]).length} paramètre(s)${ab?` · <span class="hi">${ab} hors normes</span>`:''}</div></li>`}).join('')}</ul>`:'<p class="empty">Aucune analyse</p>'}
+    </section>
+  </div>
+  <p class="disclaimer">Les classifications sont indicatives et ne remplacent pas l’avis de votre médecin.</p>`;
+}
+
+function vBP(){
+  const L=inRange(recs('bp'),S.range.bp),n=L.length;
+  const aS=avg(L.map(r=>r.sys)),aD=avg(L.map(r=>r.dia)),aP=avg(L.filter(r=>r.pulse).map(r=>r.pulse));
+  const high=L.filter(r=>r.sys>=135||r.dia>=85).length;
+  return `${printTitle('Relevés de tension artérielle')}
+  <div class="vhead"><h2>❤️ Tension artérielle</h2><div class="actions"><button class="btn" data-print>🖨 Imprimer</button><button class="btn" data-csv="bp">⬇ CSV</button><button class="btn primary" data-add="bp">+ Mesure</button></div></div>
+  ${rangeBar('bp')}
+  <div class="stats">${stat('Moyenne',n?`${Math.round(aS)}/${Math.round(aD)}`:'—','mmHg')}${stat('Pouls moyen',aP?Math.round(aP):'—','bpm')}${stat('Mesures',n)}${stat('≥ 135/85',n?Math.round(high/n*100)+' %':'—')}</div>
+  ${n&&aS!=null?`<p style="margin:-4px 0 12px">Moyenne de la période : ${badge(bpClass(Math.round(aS),Math.round(aD)))}</p>`:''}
+  <div class="card">${legend([{name:'Systolique',c:'--s1'},{name:'Diastolique',c:'--s2'}])}<div class="chart" id="chart"></div>
+  <p class="hint">Pointillés : seuils d’hypertension en automesure à domicile (135 / 85 mmHg).</p></div>
+  <div class="card tblwrap">${n?`<table class="tbl"><thead><tr><th>Date</th><th class="r">Sys/Dia</th><th class="r">Pouls</th><th>Classement</th><th class="hide-m">Détails</th><th></th></tr></thead><tbody>
+  ${L.map(r=>`<tr><td>${fmtD(r.date)}</td><td class="r"><b>${r.sys}/${r.dia}</b></td><td class="r">${r.pulse??'—'}</td><td>${badge(bpClass(r.sys,r.dia))}</td><td class="hide-m muted small">${esc([r.arm&&'bras '+r.arm,r.pos,r.note].filter(Boolean).join(' · '))}</td><td class="r">${editBtns(r)}</td></tr>`).join('')}
+  </tbody></table>`:'<p class="empty">Aucune mesure sur cette période.</p>'}</div>`;
+}
+function chartBP(){const L=inRange(recs('bp'),S.range.bp);const pt=k=>L.map(r=>({t:+toDate(r.date),v:r[k]}));
+  drawChart($('#chart'),{series:[{name:'Systolique',c:'--s1',pts:pt('sys')},{name:'Diastolique',c:'--s2',pts:pt('dia')}],refs:[{y:135,label:'135'},{y:85,label:'85'}],fmt:v=>v+' mmHg'})}
+
+function vGlu(){
+  let L=inRange(recs('glu'),S.range.glu);if(S.gluCtx)L=L.filter(r=>r.ctx===S.gluCtx);
+  const v=L.map(r=>r.value),n=L.length;
+  return `${printTitle('Relevés de glycémie')}
+  <div class="vhead"><h2>🩸 Glycémie</h2><div class="actions"><button class="btn" data-print>🖨 Imprimer</button><button class="btn" data-csv="glu">⬇ CSV</button><button class="btn primary" data-add="glu">+ Mesure</button></div></div>
+  ${rangeBar('glu')}
+  <div style="margin:-4px 0 12px"><select class="sel" id="gluCtx" aria-label="Contexte"><option value="">Tous les contextes</option>${Object.entries(GCTX).map(([k,l])=>`<option value="${k}" ${S.gluCtx===k?'selected':''}>${l}</option>`).join('')}</select></div>
+  <div class="stats">${stat('Moyenne',n?gDisp(avg(v)):'—',gU())}${stat('Min',n?gDisp(Math.min(...v)):'—',gU())}${stat('Max',n?gDisp(Math.max(...v)):'—',gU())}${stat('Hypoglycémies',L.filter(r=>r.value<0.70).length)}</div>
+  <div class="card"><div class="chart" id="chart"></div><p class="hint">Bande verte : zone ${gDisp(0.70)}–${gDisp(1.40)} ${gU()} · pointillés : seuil d’hypoglycémie (${gDisp(0.70)}) et seuil à jeun (${gDisp(1.26)}).</p></div>
+  <div class="card tblwrap">${n?`<table class="tbl"><thead><tr><th>Date</th><th class="r">Valeur</th><th>Contexte</th><th>Classement</th><th class="hide-m">Note</th><th></th></tr></thead><tbody>
+  ${L.map(r=>`<tr><td>${fmtD(r.date)}</td><td class="r"><b>${gDisp(r.value)}</b> <span class="muted small">${gU()}</span></td><td>${GCTX[r.ctx]||''}</td><td>${badge(gluClass(r.value,r.ctx))}</td><td class="hide-m muted small">${esc(r.note||'')}</td><td class="r">${editBtns(r)}</td></tr>`).join('')}
+  </tbody></table>`:'<p class="empty">Aucune mesure sur cette période.</p>'}</div>`;
+}
+function chartGlu(){let L=inRange(recs('glu'),S.range.glu);if(S.gluCtx)L=L.filter(r=>r.ctx===S.gluCtx);
+  drawChart($('#chart'),{series:[{name:'Glycémie',c:'--s1',pts:L.map(r=>({t:+toDate(r.date),v:gRaw(r.value),note:GCTX[r.ctx]}))}],band:[gRaw(0.70),gRaw(1.40)],refs:[{y:gRaw(0.70),label:'hypo'},{y:gRaw(1.26),label:'seuil à jeun'}],fmt:v=>fr(v,GU[gU()].dec)+' '+gU()})}
+
+function paramIndex(labs){ // paramètres numériques suivis
+  const map=new Map();
+  for(const l of labs.slice().reverse())for(const r of l.results||[]){if(num(r.value)==null)continue;const k=normKey(r.name);if(!k)continue;
+    const e=map.get(k)||{name:r.name,pts:[],last:null};e.name=r.name;e.pts.push({t:+toDate(l.date),v:num(r.value),r});e.last=r;map.set(k,e)}
+  return map;
+}
+function vLab(){
+  const labs=recs('lab'),idx=paramIndex(labs),keysP=[...idx.keys()].sort((a,b)=>a.localeCompare(b));
+  if(!idx.has(S.labParam))S.labParam=keysP[0]||'';
+  return `<div class="vhead"><h2>🧪 Analyses médicales</h2><div class="actions"><button class="btn primary" data-add="lab">+ Analyse</button></div></div>
+  ${keysP.length?`<div class="card"><h3>Évolution d’un paramètre</h3>
+    <select class="sel" id="labParam" style="margin-bottom:10px">${keysP.map(k=>`<option value="${esc(k)}" ${k===S.labParam?'selected':''}>${esc(idx.get(k).name)} (${idx.get(k).pts.length})</option>`).join('')}</select>
+    <div class="chart" id="chart"></div><p class="hint" id="labHint"></p></div>`:''}
+  ${labs.length?labs.map(l=>{const ab=(l.results||[]).filter(labFlag).length;return`<details class="card lab"><summary><b>${fmtD(l.date)}</b><span>${esc(l.lab||'Analyse')}</span><span class="muted small">${(l.results||[]).length} paramètre(s)</span>${ab?`<span class="badge lv-serious">▲ ${ab} hors normes</span>`:''}${(l.files||[]).length?`<span class="muted small">📎 ${l.files.length}</span>`:''}</summary>
+    <div class="inner">${l.doctor?`<p class="muted small" style="margin-top:0">Prescrit par ${esc(l.doctor)}</p>`:''}
+    ${(l.results||[]).length?`<div class="tblwrap"><table class="tbl"><thead><tr><th>Paramètre</th><th class="r">Résultat</th><th>Unité</th><th class="r">Norme</th></tr></thead><tbody>
+    ${l.results.map(r=>{const f=labFlag(r);return`<tr><td>${esc(r.name)}</td><td class="r ${f==='H'?'hi':f==='B'?'lo':''}">${esc(r.value)}${f?` ${f==='H'?'↑':'↓'}`:''}</td><td class="muted">${esc(r.unit||'')}</td><td class="r muted">${r.min||r.max?`${esc(r.min||'…')} – ${esc(r.max||'…')}`:''}</td></tr>`}).join('')}</tbody></table></div>`:''}
+    ${l.note?`<p>${esc(l.note)}</p>`:''}${fileChips(l.files)}<div style="margin-top:8px">${editBtns(l)}</div></div></details>`}).join('')
+  :'<div class="card"><p class="empty">Aucune analyse enregistrée.<br>Ajoutez vos résultats de laboratoire et joignez le PDF ou une photo.</p></div>'}`;
+}
+function chartLab(){const el=$('#chart');if(!el)return;const e=paramIndex(recs('lab')).get(S.labParam);if(!e)return;
+  const withR=[...e.pts].reverse().find(p=>num(p.r.min)!=null||num(p.r.max)!=null);
+  const band=withR?[num(withR.r.min)??Math.min(...e.pts.map(p=>p.v)),num(withR.r.max)??Math.max(...e.pts.map(p=>p.v))]:null;
+  drawChart(el,{series:[{name:e.name,c:'--s1',pts:e.pts.map(p=>({t:p.t,v:p.v}))}],band,fmt:v=>fr(v,2).replace(/,?0+$/,'')+' '+(e.last.unit||'')});
+  $('#labHint').textContent=band?`Bande verte : valeurs de référence du laboratoire (${withR.r.min||'…'} – ${withR.r.max||'…'} ${e.last.unit||''}).`:'';
+}
+
+function vRx(){
+  const L=recs('rx'),act=L.filter(isActive),old=L.filter(r=>!isActive(r));
+  const card=r=>`<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>${fmtD(r.date)}</b> — ${esc(r.doctor||'Médecin non précisé')}${r.specialty?` <span class="muted">(${esc(r.specialty)})</span>`:''}
+    <div class="muted small">${r.end?(isActive(r)?'Valable jusqu’au ':'Terminée le ')+fmtD(r.end):'Sans date de fin'}${r.renew?' · renouvelable':''}</div></div>${editBtns(r)}</div>
+    ${(r.meds||[]).length?`<ul class="meds" style="margin-top:8px">${r.meds.map(m=>`<li><b>${esc(m.name)}</b>${m.dose?` — ${esc(m.dose)}`:''}${m.dur?` <span class="muted small">· ${esc(m.dur)}</span>`:''}</li>`).join('')}</ul>`:''}
+    ${r.note?`<p class="small">${esc(r.note)}</p>`:''}${fileChips(r.files)}</div>`;
+  return `<div class="vhead"><h2>💊 Ordonnances</h2><div class="actions"><button class="btn primary" data-add="rx">+ Ordonnance</button></div></div>
+  <div class="sub">En cours (${act.length})</div>${act.length?act.map(card).join(''):'<div class="card"><p class="empty">Aucune ordonnance en cours.</p></div>'}
+  ${old.length?`<div class="sub">Terminées (${old.length})</div>${old.map(card).join('')}`:''}`;
+}
+
+function vSettings(){
+  const le=S.settings.lastExport;
+  return `<div class="vhead"><h2>⚙️ Réglages</h2></div>
+  <div class="card"><h3>Profils</h3><p class="muted small" style="margin-top:0">Un profil par personne suivie (vous, un parent…).</p>
+    <ul class="meds">${profs().map(p=>`<li style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${p.id===S.profile?'● ':''}${esc(p.name)}</span><span><button class="btn sm" data-prof-ren="${p.id}">Renommer</button> ${profs().length>1?`<button class="btn sm danger" data-prof-del="${p.id}">Supprimer</button>`:''}</span></li>`).join('')}</ul>
+    <button class="btn" data-prof-add style="margin-top:8px">+ Ajouter un profil</button></div>
+  <div class="card"><h3>Unité de glycémie</h3>
+    <div class="seg" style="margin:0">${Object.keys(GU).map(u=>`<button data-unit="${u}" class="${gU()===u?'on':''}">${u}</button>`).join('')}</div></div>
+  ${syncCard()}
+  <div class="card"><h3>Sauvegarde manuelle (export / import)</h3>
+    <p class="small" style="margin-top:0">Utile pour Android ou un navigateur sans synchronisation par dossier. L’export contient tout (pièces jointes comprises) ; l’import fusionne les données (le plus récent l’emporte, les suppressions sont propagées).</p>
+    <p class="muted small">Dernier export : ${le?new Date(le).toLocaleString('fr-FR'):'jamais'}</p>
+    <div class="actions"><button class="btn primary" data-export>⬇ Exporter tout (JSON)</button><button class="btn" data-import>⬆ Importer / synchroniser</button></div>
+    <input type="file" id="importFile" accept=".json,application/json" hidden></div>
+  <div class="card"><h3>Zone sensible</h3><button class="btn danger" data-wipe>Effacer toutes les données de cet appareil</button></div>
+  <p class="disclaimer">Suivi médical · application locale hors ligne · aucune donnée n’est envoyée sur Internet.<br>Classifications indicatives (tension : ESH 2023 ; glycémie : seuils usuels non diabétiques). Demandez à votre médecin vos objectifs personnels.</p>`;
+}
+
+const RENDER={home:vHome,bp:vBP,glu:vGlu,lab:vLab,rx:vRx,settings:vSettings};
+const AFTER={bp:chartBP,glu:chartGlu,lab:chartLab,settings:()=>{if(gClientId())ensureGIS().catch(()=>{})}};
+function render(){
+  $('#nav').innerHTML=VIEWS.map(([k,i,l])=>`<button data-go="${k}" class="${S.view===k?'on':''}"><span class="i">${i}</span><span>${l}</span></button>`).join('');
+  $('#profileSel').innerHTML=profs().map(p=>`<option value="${p.id}" ${p.id===S.profile?'selected':''}>👤 ${esc(p.name)}</option>`).join('');
+  $('#main').innerHTML=RENDER[S.view]();
+  AFTER[S.view]?.();
+}
+function go(v){S.view=v;render();window.scrollTo(0,0);history.replaceState(null,'','#'+v)}
+
+/* ---------- formulaires ---------- */
+const F=(label,inner)=>`<label class="fld"><span>${label}</span>${inner}</label>`;
+const I=(name,val,attrs='')=>`<input name="${name}" value="${esc(val??'')}" ${attrs}>`;
+const SEL=(name,opts,val)=>`<select name="${name}">${opts.map(([v,l])=>`<option value="${v}" ${v===(val??'')?'selected':''}>${l}</option>`).join('')}</select>`;
+const COMMON=[['Glycémie à jeun','g/L'],['HbA1c','%'],['Cholestérol total','g/L'],['LDL-cholestérol','g/L'],['HDL-cholestérol','g/L'],['Triglycérides','g/L'],['Créatinine','mg/L'],['DFG','mL/min/1,73m²'],['Urée','g/L'],['Acide urique','mg/L'],['Hémoglobine','g/dL'],['Leucocytes','/mm³'],['Plaquettes','/mm³'],['TSH','mUI/L'],['ASAT','UI/L'],['ALAT','UI/L'],['Gamma GT','UI/L'],['Potassium','mmol/L'],['Sodium','mmol/L'],['CRP','mg/L'],['Ferritine','ng/mL'],['Vitamine D','ng/mL'],['Microalbuminurie','mg/24h'],['PSA','ng/mL'],['INR','']];
+function lastParam(name){const k=normKey(name);for(const l of recs('lab'))for(const r of l.results||[])if(normKey(r.name)===k)return r;return null}
+const resRow=(r={})=>`<div class="row res"><input data-a="n" class="rn" placeholder="Paramètre" list="paramList" value="${esc(r.name||'')}"><input data-a="v" class="rv" inputmode="decimal" placeholder="Valeur" value="${esc(r.value??'')}"><input data-a="u" class="ru" placeholder="Unité" value="${esc(r.unit||'')}"><input data-a="mn" class="rmin" inputmode="decimal" placeholder="Min" value="${esc(r.min??'')}"><input data-a="mx" class="rmax" inputmode="decimal" placeholder="Max" value="${esc(r.max??'')}"><button type="button" data-a="x" class="x" data-rmrow title="Retirer">✕</button></div>`;
+const medRow=(m={})=>`<div class="row med"><input data-a="n" class="mn" placeholder="Médicament et dosage" list="medList" value="${esc(m.name||'')}"><input data-a="d" class="md" placeholder="Posologie (ex. 1 cp matin et soir)" value="${esc(m.dose||'')}"><input data-a="du" class="mdu" placeholder="Durée" value="${esc(m.dur||'')}"><button type="button" data-a="x" class="x" data-rmrow title="Retirer">✕</button></div>`;
+const filesField=()=>`<div class="sub">Pièces jointes (PDF, photos)</div><div class="files" id="curFiles"></div><input type="file" id="newFiles" multiple accept="image/*,application/pdf"><p class="hint">Sur téléphone, vous pouvez prendre l’ordonnance ou le résultat en photo. Les photos sont compressées automatiquement.</p>`;
+
+async function compressImage(file){
+  if(!/^image\/(jpeg|png|webp|heic|heif)/.test(file.type)||file.size<500e3)return file;
+  try{const bmp=await createImageBitmap(file);const sc=Math.min(1,2000/Math.max(bmp.width,bmp.height));
+    const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));return b&&b.size<file.size?b:file}catch{return file}
+}
+
+function openForm(type,orig){
+  const isNew=!orig,r=orig?structuredClone(orig):{id:uid(),type,profile:S.profile,files:[]};
+  let keep=[...(r.files||[])];const removed=[];
+  const T={bp:'tension',glu:'glycémie',lab:'analyse médicale',rx:'ordonnance'}[type];
+  let body='';
+  if(type==='bp')body=`<div class="frow">${F('Date et heure',I('date',r.date||nowLocal(),'type="datetime-local" required'))}</div>
+    <div class="frow">${F('Systolique (mmHg)',I('sys',r.sys,'inputmode="numeric" required placeholder="ex. 128" autofocus'))}${F('Diastolique (mmHg)',I('dia',r.dia,'inputmode="numeric" required placeholder="ex. 82"'))}${F('Pouls (bpm)',I('pulse',r.pulse,'inputmode="numeric" placeholder="ex. 70"'))}</div>
+    <div class="frow">${F('Bras',SEL('arm',[['',''],['gauche','Gauche'],['droit','Droit']],r.arm))}${F('Position',SEL('pos',[['',''],['assis','Assis'],['debout','Debout'],['allongé','Allongé']],r.pos))}</div>
+    ${F('Note',I('note',r.note,'placeholder="ex. après effort, stress, oubli du traitement…"'))}`;
+  if(type==='glu')body=`<div class="frow">${F('Date et heure',I('date',r.date||nowLocal(),'type="datetime-local" required'))}</div>
+    <div class="frow">${F(`Glycémie (${gU()})`,I('value',r.value!=null?gRaw(r.value):'','inputmode="decimal" required autofocus placeholder="'+(gU()==='g/L'?'ex. 1,05':gU()==='mg/dL'?'ex. 105':'ex. 5,8')+'"'))}${F('Contexte',SEL('ctx',Object.entries(GCTX),r.ctx||'jeun'))}</div>
+    ${F('Note',I('note',r.note,'placeholder="ex. repas, activité, insuline…"'))}`;
+  if(type==='lab')body=`<div class="frow">${F('Date du prélèvement',I('date',r.date||today(),'type="date" required'))}${F('Laboratoire',I('lab',r.lab,'placeholder="Nom du laboratoire"'))}${F('Prescripteur',I('doctor',r.doctor,'placeholder="Dr …"'))}</div>
+    <div class="sub">Résultats</div><div id="rows">${(r.results||[]).map(resRow).join('')}</div>
+    <button type="button" class="btn sm" data-addrow="res">+ Ligne</button>
+    <div class="hint">Ajout rapide :</div><div class="chips">${COMMON.map(([n,u])=>`<button type="button" class="chip" data-chip="${esc(n)}" data-unit="${esc(u)}">${esc(n)}</button>`).join('')}</div>
+    ${F('Commentaire',`<textarea name="note">${esc(r.note||'')}</textarea>`)}${filesField()}
+    <datalist id="paramList">${[...paramIndex(recs('lab')).values()].map(e=>`<option value="${esc(e.name)}">`).join('')}${COMMON.map(([n])=>`<option value="${esc(n)}">`).join('')}</datalist>`;
+  if(type==='rx'){const medsKnown=[...new Set(recs('rx').flatMap(x=>(x.meds||[]).map(m=>m.name)))];
+    body=`<div class="frow">${F('Date',I('date',r.date||today(),'type="date" required'))}${F('Médecin',I('doctor',r.doctor,'placeholder="Dr …"'))}${F('Spécialité',I('specialty',r.specialty,'placeholder="ex. cardiologue" list="specList"'))}</div>
+    <div class="sub">Médicaments</div><div id="rows">${(r.meds?.length?r.meds:[{}]).map(medRow).join('')}</div>
+    <button type="button" class="btn sm" data-addrow="med">+ Médicament</button>
+    <div class="frow" style="margin-top:12px">${F('Fin du traitement',I('end',r.end,'type="date"'))}${F('Renouvelable',SEL('renew',[['','Non'],['1','Oui']],r.renew?'1':''))}</div>
+    ${F('Notes',`<textarea name="note">${esc(r.note||'')}</textarea>`)}${filesField()}
+    <datalist id="medList">${medsKnown.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+    <datalist id="specList">${['Généraliste','Cardiologue','Endocrinologue','Diabétologue','Néphrologue','Neurologue','Ophtalmologue','Pneumologue','Rhumatologue','Dermatologue'].map(n=>`<option value="${n}">`).join('')}</datalist>`}
+  const d=$('#dlg');
+  d.innerHTML=`<form id="frm" novalidate><header><h3>${isNew?'Ajouter':'Modifier'} : ${T}</h3><button type="button" class="x" data-close>✕</button></header><div class="fbody">${body}</div>
+  <footer>${isNew?'':`<button type="button" class="btn danger" data-delform style="margin-right:auto">Supprimer</button>`}<button type="button" class="btn" data-close>Annuler</button><button class="btn primary">Enregistrer</button></footer></form>`;
+  const frm=$('#frm');
+  const showFiles=()=>{const c=$('#curFiles',d);if(c)c.innerHTML=keep.map(f=>`<span class="chip">${esc(f.name)} <button type="button" class="x" style="font-size:13px;padding:0 2px" data-rmfile="${f.id}">✕</button></span>`).join('')};
+  showFiles();
+  if(type==='lab'&&!(r.results||[]).length)$('#rows',d).insertAdjacentHTML('beforeend',resRow());
+  d.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.hasAttribute('data-close'))d.close();
+    else if(b.hasAttribute('data-rmrow'))b.closest('.row').remove();
+    else if(b.dataset.addrow){$('#rows',d).insertAdjacentHTML('beforeend',b.dataset.addrow==='res'?resRow():medRow());$('#rows .row:last-child input',d).focus()}
+    else if(b.dataset.chip){const p=lastParam(b.dataset.chip)||{};const empty=$$('#rows .row',d).find(x=>!$('.rn',x).value&&!$('.rv',x).value);
+      const html=resRow({name:b.dataset.chip,unit:p.unit||b.dataset.unit,min:p.min,max:p.max});
+      if(empty)empty.outerHTML=html;else $('#rows',d).insertAdjacentHTML('beforeend',html);
+      const rows=$$('#rows .row',d);const row=empty?rows.find(x=>$('.rn',x).value===b.dataset.chip&&!$('.rv',x).value):rows[rows.length-1];row&&$('.rv',row).focus()}
+    else if(b.dataset.rmfile){const i=keep.findIndex(f=>f.id===b.dataset.rmfile);if(i>=0)removed.push(...keep.splice(i,1));showFiles()}
+    else if(b.hasAttribute('data-delform')){d.close();removeRec(orig)}
+  };
+  d.onchange=e=>{if(e.target.classList.contains('rn')){const row=e.target.closest('.row'),p=lastParam(e.target.value);
+    if(p){if(!$('.ru',row).value)$('.ru',row).value=p.unit||'';if(!$('.rmin',row).value)$('.rmin',row).value=p.min||'';if(!$('.rmax',row).value)$('.rmax',row).value=p.max||''}}};
+  frm.onsubmit=async e=>{
+    e.preventDefault();const fd=new FormData(frm),g=k=>(fd.get(k)||'').toString().trim();
+    try{
+      if(!g('date'))return alert('Veuillez indiquer la date.');
+      r.date=g('date');r.note=g('note');
+      if(type==='bp'){const sys=num(g('sys')),dia=num(g('dia'));
+        if(!sys||!dia)return alert('Veuillez saisir la systolique et la diastolique.');
+        if(sys<50||sys>300||dia<30||dia>200||dia>=sys)return alert('Valeurs incohérentes : vérifiez systolique (le plus grand chiffre) et diastolique.');
+        Object.assign(r,{sys,dia,pulse:num(g('pulse')),arm:g('arm'),pos:g('pos')})}
+      if(type==='glu'){const v=num(g('value'));if(v==null||v<=0)return alert('Veuillez saisir la valeur de glycémie.');
+        const gl=gFrom(v);if(gl<0.1||gl>10)return alert(`Valeur hors limites pour l’unité ${gU()}. Vérifiez l’unité dans les réglages.`);
+        Object.assign(r,{value:+gl.toFixed(4),ctx:g('ctx')})}
+      if(type==='lab'){Object.assign(r,{lab:g('lab'),doctor:g('doctor'),results:$$('#rows .row',d).map(x=>({name:$('.rn',x).value.trim(),value:$('.rv',x).value.trim(),unit:$('.ru',x).value.trim(),min:$('.rmin',x).value.trim(),max:$('.rmax',x).value.trim()})).filter(x=>x.name&&x.value)})}
+      if(type==='rx'){Object.assign(r,{doctor:g('doctor'),specialty:g('specialty'),end:g('end'),renew:!!g('renew'),meds:$$('#rows .row',d).map(x=>({name:$('.mn',x).value.trim(),dose:$('.md',x).value.trim(),dur:$('.mdu',x).value.trim()})).filter(x=>x.name)})}
+      if(type==='lab'||type==='rx'){
+        for(const f of removed)await del('files',f.id);
+        removeFolderFiles(removed);
+        for(const file of $('#newFiles',d).files){const b=await compressImage(file),id=uid(),mime=b.type||file.type||'application/octet-stream';
+          const name=b!==file?file.name.replace(/\.[^.]+$/,'')+'.jpg':file.name;
+          await put('files',{id,name,mime,blob:b});keep.push({id,name,mime})}
+        r.files=keep}
+      await saveRec(r);d.close();toast('Enregistré ✓');render();
+    }catch(err){console.error(err);alert('Erreur lors de l’enregistrement : '+err.message)}
+  };
+  d.showModal();
+}
+
+async function openFile(id){
+  const f=await get('files',id);if(!f)return alert('Fichier introuvable sur cet appareil.');
+  const url=URL.createObjectURL(f.blob),img=/^image\//.test(f.mime),d=$('#dlg');
+  d.innerHTML=`<div class="dwrap"><header><h3 style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.name)}</h3><button type="button" class="x" data-close>✕</button></header>
+  <div class="fbody viewer">${img?`<img src="${url}" alt="">`:`<p>Document ${esc(f.mime)} (${Math.round(f.blob.size/1024)} Ko)</p>`}</div>
+  <footer><a class="btn" href="${url}" download="${esc(f.name)}">⬇ Télécharger</a><a class="btn primary" href="${url}" target="_blank" rel="noopener">Ouvrir</a></footer></div>`;
+  d.onclick=e=>{if(e.target.closest('[data-close]'))d.close()};d.onchange=null;
+  d.addEventListener('close',()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});
+  d.showModal();
+}
+
+/* ---------- export / import ---------- */
+async function exportJSON(){
+  const files=await all('files'),out=[];
+  for(const f of files)out.push({id:f.id,name:f.name,mime:f.mime,data:await blobToDataURL(f.blob)});
+  const data={app:'suivi-medical',version:1,exportedAt:new Date().toISOString(),profiles:S.profiles,settings:S.settings,records:S.records,files:out};
+  const blob=new Blob([JSON.stringify(data)],{type:'application/json'}),name=`suivi-medical-${today()}.json`;
+  if(window.showSaveFilePicker){
+    try{const h=await showSaveFilePicker({suggestedName:name,types:[{description:'Sauvegarde',accept:{'application/json':['.json']}}]});const w=await h.createWritable();await w.write(blob);await w.close()}
+    catch(e){if(e.name==='AbortError')return;download(blob,name)}
+  }else download(blob,name);
+  S.settings.lastExport=Date.now();await saveMeta('settings',S.settings);toast('Sauvegarde exportée ✓');render();
+}
+async function importJSON(file){
+  let data;try{data=JSON.parse(await file.text())}catch{return alert('Fichier illisible.')}
+  if(data.app!=='suivi-medical')return alert('Ce fichier n’est pas une sauvegarde Suivi médical.');
+  const n=await mergeData(data);
+  const have=new Set(await keys('files'));
+  for(const f of data.files||[])if(!have.has(f.id)){const blob=await (await fetch(f.data)).blob();await put('files',{id:f.id,name:f.name,mime:f.mime,blob})}
+  markDirty();
+  toast(`${n} élément(s) importé(s) ou mis à jour`);render();
+}
+// Fusion d'un jeu de données venant d'un autre appareil : le plus récent (updatedAt) l'emporte.
+async function mergeData(data){
+  let n=0;
+  const incoming=(data.profiles||[]).filter(p=>!p.deleted);
+  // profil « Moi » créé automatiquement et encore vide : on l'abandonne au profit des profils existants
+  const auto=S.profiles.filter(p=>p.auto&&!p.deleted&&!S.records.some(r=>r.profile===p.id));
+  if(incoming.length&&auto.length&&profs().length===auto.length&&!incoming.some(p=>auto.some(a=>a.id===p.id)))
+    S.profiles=S.profiles.filter(p=>!auto.includes(p));
+  for(const p of data.profiles||[]){const i=S.profiles.findIndex(x=>x.id===p.id);
+    if(i<0){S.profiles.push(p);n++}else if((p.updatedAt||0)>(S.profiles[i].updatedAt||0)){S.profiles[i]=p;n++}}
+  const local=new Map(S.records.map(r=>[r.id,r]));
+  for(const r of data.records||[]){const ex=local.get(r.id);
+    if(!ex||(r.updatedAt||0)>(ex.updatedAt||0)){
+      if(r.deleted&&ex)for(const f of ex.files||[])await del('files',f.id);
+      await put('records',r);n++}}
+  await ensureProfile();
+  if(!profs().some(p=>p.id===S.profile)){S.profile=profs()[0].id;await saveMeta('current',S.profile)}
+  await saveMeta('profiles',S.profiles);
+  if(n)S.records=await all('records');
+  return n;
+}
+
+/* ---------- synchronisation automatique ----------
+   Même organisation dans les deux modes :
+     <dossier>/appareils/<appareil>.json  (chaque appareil n'écrit QUE son fichier → aucun conflit)
+     <dossier>/fichiers/<id>.<ext>        (pièces jointes)
+   Mode « dossier » : dossier local synchronisé par Drive / Insync (Chrome/Edge sur Mac, Linux).
+   Mode « Google Drive » : API Google Drive directement (Android, ou n'importe quel appareil). */
+const fsSupported='showDirectoryPicker' in window;
+const SY={dir:null,perm:'none',device:null,busy:false,dirty:false,lastSync:null,error:'',seen:{},again:false,pendingRender:false,t:null};
+const extOf=n=>((n||'').match(/\.[A-Za-z0-9]{1,5}$/)||[''])[0].toLowerCase();
+async function writeFile(dir,name,blob){const fh=await dir.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(blob);await w.close()}
+function fileMeta(id){for(const r of S.records)for(const f of r.files||[])if(f.id===id)return f;return null}
+
+// --- mode dossier local ---
+const FolderBE={
+  kind:'folder',label:()=>SY.dir?.name||'',
+  async ready(){SY.perm=await SY.dir.queryPermission({mode:'readwrite'});return SY.perm==='granted'},
+  async d(sub){return SY.dir.getDirectoryHandle(sub,{create:true})},
+  async listDevices(){const out=[];for await(const [n,h] of (await this.d('appareils')).entries()){if(h.kind!=='file'||!n.endsWith('.json'))continue;const f=await h.getFile();out.push({name:n,stamp:f.lastModified,read:()=>f.text()})}return out},
+  async writeDevice(name,blob){await writeFile(await this.d('appareils'),name,blob)},
+  async listFiles(){const m=new Map();for await(const [n,h] of (await this.d('fichiers')).entries())if(h.kind==='file'&&!n.endsWith('.crswap'))m.set(n.split('.')[0],{read:async()=>{const f=await h.getFile();return new Blob([await f.arrayBuffer()])}});return m},
+  async putFile(name,blob){await writeFile(await this.d('fichiers'),name,blob)},
+  async removeFile(name){await (await this.d('fichiers')).removeEntry(name).catch(()=>{})}
+};
+
+// --- mode Google Drive (API REST v3 + Google Identity Services) ---
+const GD_SCOPE='https://www.googleapis.com/auth/drive';
+const GD={token:null,exp:0,folderId:null,sub:{},ids:{},client:null,cid:null};
+const gClientId=()=>S.settings.gClientId||window.SUIVI_CONFIG?.googleClientId||'';
+try{const t=JSON.parse(localStorage.getItem('gd_tok')||'null');if(t&&t.e>Date.now()+60e3){GD.token=t.t;GD.exp=t.e}}catch{}
+function ensureGIS(){
+  const cid=gClientId();if(!cid)return Promise.reject(new Error('Identifiant client Google manquant'));
+  const init=()=>{if(GD.client&&GD.cid===cid)return;GD.cid=cid;
+    GD.client=google.accounts.oauth2.initTokenClient({client_id:cid,scope:GD_SCOPE,prompt:'',
+      callback:async r=>{if(r.error){SY.error='Google : '+r.error;updSyncBtn();render();return}
+        GD.token=r.access_token;GD.exp=Date.now()+(r.expires_in||3600)*1000;localStorage.setItem('gd_tok',JSON.stringify({t:GD.token,e:GD.exp}));
+        SY.perm='granted';SY.error='';await syncNow();toast('Connecté à Google Drive ✓');render()},
+      error_callback:e=>{SY.error=e.type==='popup_closed'?'':'Google : '+(e.message||e.type);updSyncBtn();if(S.view==='settings')render()}})};
+  if(window.google?.accounts?.oauth2){init();return Promise.resolve()}
+  return new Promise((res,rej)=>{let s=$('#gis');if(!s){s=document.createElement('script');s.id='gis';s.src='https://accounts.google.com/gsi/client';document.head.appendChild(s)}
+    s.addEventListener('load',()=>{init();res()});s.addEventListener('error',()=>rej(new Error('Impossible de joindre Google (hors ligne ?)')))});
+}
+// doit être appelé directement depuis un clic (ouverture de la fenêtre Google)
+function gdConnect(){
+  if(GD.client&&GD.cid===gClientId()){GD.client.requestAccessToken();return}
+  ensureGIS().then(()=>toast('Prêt : touchez à nouveau « Se connecter »')).catch(e=>alert(e.message));
+}
+async function gdFetch(path,opt={}){
+  const url=path.startsWith('http')?path:'https://www.googleapis.com/drive/v3/'+path;
+  const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+GD.token}});
+  if(r.status===401){GD.token=null;localStorage.removeItem('gd_tok');SY.perm='prompt';throw new Error('Session Google expirée')}
+  if(!r.ok){let m=r.status+'';try{m=(await r.json()).error.message}catch{}throw new Error('Google Drive : '+m)}
+  return r;
+}
+const qs=s=>s.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+async function gdList(parent,extra=''){
+  const out=[];let pt='';
+  do{const q=encodeURIComponent(`'${parent}' in parents and trashed=false${extra}`);
+    const j=await (await gdFetch(`files?q=${q}&fields=nextPageToken,files(id,name,modifiedTime,mimeType)&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true${pt?'&pageToken='+pt:''}`)).json();
+    out.push(...j.files);pt=j.nextPageToken}while(pt);
+  return out;
+}
+const FOLDER='application/vnd.google-apps.folder';
+async function gdResolve(){
+  const p=(S.settings.gdrivePath||'').trim();
+  const m=p.match(/folders\/([\w-]{10,})/)||p.match(/^([\w-]{25,})$/);
+  let id;
+  if(m)id=m[1];
+  else{id='root';for(const seg of p.split('/').map(s=>s.trim()).filter(Boolean)){
+    const f=(await gdList(id,` and mimeType='${FOLDER}' and name='${qs(seg)}'`))[0];
+    if(!f)throw new Error(`Dossier « ${seg} » introuvable dans Google Drive. Collez plutôt le lien du dossier.`);id=f.id}}
+  for(const sub of ['appareils','fichiers']){
+    let f=(await gdList(id,` and mimeType='${FOLDER}' and name='${sub}'`))[0];
+    if(!f)f=await (await gdFetch('files?supportsAllDrives=true',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:sub,mimeType:FOLDER,parents:[id]})})).json();
+    GD.sub[sub]=f.id}
+  GD.folderId=id;
+}
+async function gdUpsert(parent,name,blob){
+  const key=parent+'/'+name;
+  if(!GD.ids[key]){const f=(await gdList(parent,` and name='${qs(name)}'`))[0];if(f)GD.ids[key]=f.id}
+  if(!GD.ids[key])GD.ids[key]=(await (await gdFetch('files?supportsAllDrives=true',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,parents:[parent]})})).json()).id;
+  await gdFetch(`https://www.googleapis.com/upload/drive/v3/files/${GD.ids[key]}?uploadType=media&supportsAllDrives=true`,{method:'PATCH',headers:{'Content-Type':blob.type||'application/octet-stream'},body:blob});
+}
+const DriveBE={
+  kind:'gdrive',label:()=>S.settings.gdrivePath||'',
+  async ready(){if(!GD.token||Date.now()>GD.exp-60e3){SY.perm='prompt';return false}SY.perm='granted';if(!GD.folderId)await gdResolve();return true},
+  async listDevices(){return(await gdList(GD.sub.appareils)).filter(f=>f.name.endsWith('.json')).map(f=>({name:f.name,stamp:f.modifiedTime,read:async()=>(await gdFetch(`files/${f.id}?alt=media&supportsAllDrives=true`)).text()}))},
+  async writeDevice(name,blob){await gdUpsert(GD.sub.appareils,name,blob)},
+  async listFiles(){const m=new Map();for(const f of await gdList(GD.sub.fichiers))m.set(f.name.split('.')[0],{read:async()=>(await gdFetch(`files/${f.id}?alt=media&supportsAllDrives=true`)).blob()});return m},
+  async putFile(name,blob){await gdUpsert(GD.sub.fichiers,name,blob)},
+  async removeFile(name){for(const f of await gdList(GD.sub.fichiers,` and name='${qs(name)}'`))await gdFetch(`files/${f.id}?supportsAllDrives=true`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})})}
+};
+const backend=()=>SY.dir?FolderBE:S.settings.syncMode==='gdrive'?DriveBE:null;
+
+// --- moteur commun ---
+function markDirty(){SY.dirty=true;if(backend()&&SY.perm==='granted'){clearTimeout(SY.t);SY.t=setTimeout(syncNow,1500)}}
+async function syncInit(){
+  const m=await get('meta','device');
+  if(m)SY.device=m.value;
+  else{const ua=navigator.userAgent+' '+navigator.platform;
+    const plat=/Android/i.test(ua)?'android':/Mac/i.test(ua)?'mac':/Linux/i.test(ua)?'linux':/Win/i.test(ua)?'windows':'appareil';
+    SY.device={id:plat+'-'+Math.random().toString(36).slice(2,6)};await saveMeta('device',SY.device)}
+  if(S.settings.syncMode==='gdrive'){ensureGIS().catch(()=>{});SY.perm=GD.token?'granted':'prompt';updSyncBtn();if(GD.token)await syncNow();return}
+  if(!fsSupported)return;
+  const h=await get('meta','syncDir');if(!h)return;
+  SY.dir=h.value;SY.perm=await SY.dir.queryPermission({mode:'readwrite'});
+  updSyncBtn();
+  if(SY.perm==='granted')await syncNow();
+}
+async function pickSyncDir(){
+  let h;try{h=await showDirectoryPicker({id:'suivi-medical',mode:'readwrite'})}catch(e){if(e.name!=='AbortError')alert(e.message);return}
+  S.settings.syncMode='folder';await saveMeta('settings',S.settings);
+  SY.dir=h;SY.perm='granted';SY.seen={};SY.dirty=true;SY.error='';await saveMeta('syncDir',h);
+  await syncNow();toast('Dossier de synchronisation configuré ✓');render();
+}
+function reconnectSync(){
+  if(backend()===DriveBE)return gdConnect();
+  if(!SY.dir)return;
+  SY.dir.requestPermission({mode:'readwrite'}).then(async p=>{SY.perm=p;updSyncBtn();if(p==='granted'){await syncNow();toast('Synchronisation reconnectée ✓')}render()});
+}
+async function disconnectSync(){
+  if(!confirm('Arrêter la synchronisation sur cet appareil ? (les données restent sur l’appareil et dans le dossier)'))return;
+  if(GD.token&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(GD.token,()=>{});
+  GD.token=null;GD.folderId=null;GD.ids={};localStorage.removeItem('gd_tok');
+  await del('meta','syncDir');SY.dir=null;SY.perm='none';SY.error='';SY.seen={};
+  S.settings.syncMode=null;await saveMeta('settings',S.settings);updSyncBtn();render();
+}
+async function removeFolderFiles(list){
+  const be=backend();if(!be||SY.perm!=='granted'||!list?.length)return;
+  try{for(const f of list)await be.removeFile(f.id+extOf(f.name))}catch(e){console.warn(e)}
+}
+async function syncNow(){
+  const be=backend();if(!be)return;
+  if(SY.busy){SY.again=true;return}
+  const before=SY.perm+SY.error;SY.busy=true;SY.error='';updSyncBtn();let changed=0;
+  try{
+    if(!(await be.ready()))return;
+    const mine=SY.device.id+'.json';let haveMine=false;
+    // 1. lire les fichiers des autres appareils (seulement s'ils ont changé)
+    for(const d of await be.listDevices()){
+      if(d.name===mine){haveMine=true;continue}
+      if(SY.seen[d.name]===d.stamp)continue;
+      let data;try{data=JSON.parse(await d.read())}catch{continue} // fichier en cours de synchro : on réessaiera
+      if(data.app!=='suivi-medical')continue;
+      changed+=await mergeData(data);SY.seen[d.name]=d.stamp;
+    }
+    // 2. pièces jointes : récupérer celles qui manquent, déposer les nôtres
+    const remote=await be.listFiles(),local=new Set(await keys('files'));
+    const needed=new Set(S.records.filter(r=>!r.deleted).flatMap(r=>(r.files||[]).map(f=>f.id)));
+    for(const id of needed){
+      if(!local.has(id)&&remote.has(id)){
+        const meta=fileMeta(id)||{},raw=await remote.get(id).read();
+        await put('files',{id,name:meta.name||id,mime:meta.mime||raw.type,blob:new Blob([raw],{type:meta.mime||raw.type})});changed++;
+      }else if(local.has(id)&&!remote.has(id)){
+        const f=await get('files',id);await be.putFile(id+extOf(f.name),f.blob);
+      }
+    }
+    // 3. écrire notre fichier si nos données ont changé
+    if(SY.dirty||!haveMine){
+      SY.dirty=false;
+      const data={app:'suivi-medical',version:1,device:SY.device,savedAt:new Date().toISOString(),profiles:S.profiles,records:S.records};
+      try{await be.writeDevice(mine,new Blob([JSON.stringify(data)],{type:'application/json'}))}catch(e){SY.dirty=true;throw e}
+    }
+    SY.lastSync=Date.now();
+  }catch(e){console.error(e);SY.error=SY.perm==='prompt'?'':e.message;if(e.name==='NotAllowedError')SY.perm='prompt'}
+  finally{
+    SY.busy=false;updSyncBtn();
+    if(changed){toast(`☁️ ${changed} mise(s) à jour reçue(s)`);if($('#dlg').open)SY.pendingRender=true;else render()}
+    else if(!$('#dlg').open&&(S.view==='settings'||SY.perm+SY.error!==before))render();
+    if(SY.again){SY.again=false;setTimeout(syncNow,200)}
+  }
+}
+function updSyncBtn(){
+  const b=$('#syncBtn');if(!b)return;const be=backend();b.hidden=!be;b.classList.remove('alert','busy');
+  if(!be)return;
+  if(SY.perm!=='granted'){b.textContent='☁️ ⚠';b.classList.add('alert');b.title=be===DriveBE?'Synchronisation en pause : touchez pour vous reconnecter à Google':'Synchronisation en pause : cliquez pour autoriser l’accès au dossier'}
+  else if(SY.error){b.textContent='☁️ ⚠';b.classList.add('alert');b.title='Erreur de synchronisation : '+SY.error}
+  else if(SY.busy){b.textContent='☁️ ⟳';b.classList.add('busy');b.title='Synchronisation…'}
+  else{b.textContent='☁️ ✓';b.title='Synchronisé'+(SY.lastSync?' à '+new Date(SY.lastSync).toLocaleTimeString('fr-FR'):'')}
+}
+function syncNotice(){
+  const be=backend();if(!be||SY.perm==='granted')return'';
+  return be===DriveBE
+    ?`<div class="notice">🔒 Synchronisation Google Drive en pause (session expirée). <button class="btn sm primary" data-sync-reconnect>Se reconnecter</button></div>`
+    :`<div class="notice">🔒 La synchronisation avec le dossier « ${esc(SY.dir.name)} » est en pause. <button class="btn sm primary" data-sync-reconnect>Autoriser l’accès</button></div>`;
+}
+function syncCard(){
+  const be=backend();
+  if(!be)return`<div class="card"><h3>☁️ Synchronisation automatique</h3>
+    <p class="small" style="margin-top:0">Deux façons, compatibles entre elles (mêmes fichiers) — choisissez <b>le même dossier</b> sur chaque appareil, par ex. <code>Medical/SuiviMedical/donnees</code>.</p>
+    ${fsSupported?`<div class="sub">Ordinateur avec Drive / Insync</div><button class="btn primary" data-sync-pick>📁 Choisir le dossier local synchronisé</button>`:''}
+    <div class="sub">Google Drive en direct ${fsSupported?'(Android, ou ordinateur sans Insync)':'(recommandé sur ce téléphone)'}</div>
+    <div class="frow"><label class="fld"><span>Dossier Google Drive (chemin depuis « Mon Drive » ou lien du dossier)</span><input id="gdPath" value="${esc(S.settings.gdrivePath||'Medical/SuiviMedical/donnees')}"></label></div>
+    <div class="frow"><label class="fld"><span>Identifiant client OAuth Google</span><input id="gdCid" value="${esc(gClientId())}" placeholder="xxxxxxxx.apps.googleusercontent.com"></label></div>
+    <button class="btn ${fsSupported?'':'primary'}" data-gd-start>🔗 Se connecter à Google Drive</button>
+    <p class="hint">L’identifiant client se crée une seule fois dans Google Cloud (voir LISEZMOI). Il peut être pré-rempli dans <code>config.js</code>.</p></div>`;
+  const st=SY.perm!=='granted'?'<span class="badge lv-warn">! En pause (reconnexion requise)</span>':SY.error?`<span class="badge lv-critical">⚠ ${esc(SY.error)}</span>`:'<span class="badge lv-good">✓ Active</span>';
+  const isG=be===DriveBE;
+  return`<div class="card"><h3>☁️ Synchronisation automatique</h3>
+    <dl class="kv"><dt>Mode</dt><dd>${isG?'Google Drive (en direct)':'Dossier local synchronisé'}</dd><dt>État</dt><dd>${st}</dd><dt>Dossier</dt><dd><b>${esc(be.label())}</b></dd><dt>Cet appareil</dt><dd>${esc(SY.device.id)}</dd><dt>Dernière synchro</dt><dd>${SY.lastSync?new Date(SY.lastSync).toLocaleString('fr-FR'):'—'}</dd></dl>
+    <div class="actions">${SY.perm!=='granted'?`<button class="btn primary" data-sync-reconnect>${isG?'Se reconnecter à Google':'Autoriser l’accès'}</button>`:'<button class="btn primary" data-sync-now>⟳ Synchroniser maintenant</button>'}${isG?'':'<button class="btn" data-sync-pick>Changer de dossier</button>'}<button class="btn danger" data-sync-off>Arrêter</button></div>
+    <p class="hint">Synchronisation à l’ouverture, à chaque modification et toutes les 30 s. ${isG?'Google limite une connexion à 1 h : ensuite, un simple toucher sur ☁️ ⚠ suffit pour reprendre.':'Si Chrome redemande l’accès au démarrage, choisissez « Autoriser à chaque visite ».'}</p></div>`;
+}
+function exportCSV(type){
+  const L=recs(type).slice().reverse();let rows;
+  const c=v=>String(v??'').replace('.',',');
+  if(type==='bp')rows=[['Date','Systolique','Diastolique','Pouls','Bras','Position','Classement','Note'],...L.map(r=>[r.date.replace('T',' '),r.sys,r.dia,r.pulse??'',r.arm||'',r.pos||'',bpClass(r.sys,r.dia).label,r.note||''])];
+  else rows=[['Date',`Glycémie (${gU()})`,'Contexte','Classement','Note'],...L.map(r=>[r.date.replace('T',' '),c(gRaw(r.value)),GCTX[r.ctx]||'',gluClass(r.value,r.ctx).label,r.note||''])];
+  const csv='﻿'+rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(';')).join('\r\n');
+  download(new Blob([csv],{type:'text/csv;charset=utf-8'}),`${type==='bp'?'tension':'glycemie'}-${profileName()}-${today()}.csv`);
+}
+
+/* ---------- événements ---------- */
+document.addEventListener('click',async e=>{
+  if(e.target.closest('dialog'))return;
+  const b=e.target.closest('[data-go],[data-add],[data-edit],[data-del],[data-file],[data-range],[data-csv],[data-print],[data-unit],[data-export],[data-import],[data-wipe],[data-prof-add],[data-prof-ren],[data-prof-del],[data-sync-pick],[data-sync-now],[data-sync-reconnect],[data-sync-off],[data-gd-start]');
+  if(!b)return;const D=b.dataset;
+  if(D.add)return openForm(D.add);
+  if(D.edit){const r=byId(D.edit);return r&&openForm(r.type,r)}
+  if(D.del){const r=byId(D.del);return r&&removeRec(r)}
+  if(D.file)return openFile(D.file);
+  if(D.range){const[k,v]=D.range.split(':');S.range[k]=+v;return render()}
+  if(D.csv)return exportCSV(D.csv);
+  if('print' in D)return window.print();
+  if(D.unit){S.settings.gluUnit=D.unit;await saveMeta('settings',S.settings);return render()}
+  if('export' in D)return exportJSON();
+  if('import' in D)return $('#importFile').click();
+  if('wipe' in D){if(!confirm('Effacer TOUTES les données (tous profils) de cet appareil ?'))return;if(prompt('Tapez EFFACER pour confirmer')!=='EFFACER')return;
+    db.close();indexedDB.deleteDatabase('suivi-medical');setTimeout(()=>location.reload(),400);return}
+  if('syncPick' in D)return pickSyncDir();
+  if('syncNow' in D)return syncNow();
+  if('syncReconnect' in D)return reconnectSync();
+  if('syncOff' in D)return disconnectSync();
+  if('gdStart' in D){ // pas d'await avant requestAccessToken : la fenêtre Google doit s'ouvrir dans le clic
+    const cid=$('#gdCid').value.trim(),path=$('#gdPath').value.trim();
+    if(!cid||!path)return alert('Renseignez le dossier Google Drive et l’identifiant client.');
+    Object.assign(S.settings,{gClientId:cid,gdrivePath:path,syncMode:'gdrive'});GD.folderId=null;GD.ids={};SY.seen={};SY.dirty=true;
+    gdConnect();saveMeta('settings',S.settings);updSyncBtn();return}
+  if('profAdd' in D){const n=prompt('Nom du profil :');if(!n?.trim())return;const p={id:uid(),name:n.trim(),updatedAt:Date.now()};S.profiles.push(p);S.profile=p.id;await saveMeta('profiles',S.profiles);await saveMeta('current',p.id);markDirty();return render()}
+  if(D.profRen){const p=S.profiles.find(x=>x.id===D.profRen);const n=prompt('Nouveau nom :',p.name);if(!n?.trim())return;p.name=n.trim();p.updatedAt=Date.now();delete p.auto;await saveMeta('profiles',S.profiles);markDirty();return render()}
+  if(D.profDel){const p=S.profiles.find(x=>x.id===D.profDel);if(!confirm(`Supprimer le profil « ${p.name} » et toutes ses données ?`))return;
+    for(const r of S.records.filter(r=>r.profile===p.id&&!r.deleted)){for(const f of r.files||[])await del('files',f.id);removeFolderFiles(r.files);await saveRec({id:r.id,type:r.type,profile:r.profile,date:r.date,deleted:true})}
+    p.deleted=true;p.updatedAt=Date.now();if(S.profile===p.id)S.profile=profs()[0].id;await saveMeta('profiles',S.profiles);await saveMeta('current',S.profile);markDirty();return render()}
+  if(D.go){e.preventDefault();return go(D.go)}
+});
+document.addEventListener('change',async e=>{
+  if(e.target.id==='profileSel'){S.profile=e.target.value;await saveMeta('current',S.profile);render()}
+  else if(e.target.id==='gluCtx'){S.gluCtx=e.target.value;render()}
+  else if(e.target.id==='labParam'){S.labParam=e.target.value;chartLab()}
+  else if(e.target.id==='importFile'&&e.target.files[0]){await importJSON(e.target.files[0]);e.target.value=''}
+});
+let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>AFTER[S.view]?.(),150)});
+function applyTheme(){const t=localStorage.getItem('theme')||'auto';if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;$('#themeBtn').title='Thème : '+{auto:'automatique',light:'clair',dark:'sombre'}[t]}
+$('#themeBtn').onclick=()=>{const order=['auto','light','dark'],t=localStorage.getItem('theme')||'auto';localStorage.setItem('theme',order[(order.indexOf(t)+1)%3]);applyTheme();toast($('#themeBtn').title)};
+
+(async()=>{
+  applyTheme();
+  try{await load()}catch(err){$('#main').innerHTML=`<div class="card"><p>Impossible d’ouvrir le stockage local : ${esc(err.message)}</p></div>`;return}
+  const h=location.hash.slice(1);if(RENDER[h])S.view=h;
+  render();
+  try{await syncInit()}catch(e){console.error(e)}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});
+  window.addEventListener('focus',()=>syncNow());
+  setInterval(()=>{if(!document.hidden)syncNow()},30000);
+  $('#dlg').addEventListener('close',()=>{if(SY.pendingRender){SY.pendingRender=false;render()}});
+  $('#syncBtn').onclick=()=>SY.perm!=='granted'?reconnectSync():(syncNow(),toast('Synchronisation…'));
+  navigator.storage?.persist?.();
+  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
