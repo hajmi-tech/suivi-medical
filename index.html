@@ -54,15 +54,18 @@ header select{font:inherit;font-size:14px;color:var(--text);background:var(--sur
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;margin:0 0 12px}
 .kv dt{color:var(--text-2)}.kv dd{margin:0}
 nav#nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom);z-index:10}
-nav#nav button{flex:1;border:0;background:none;color:var(--text-2);padding:7px 1px 6px;font:inherit;font-size:10.5px;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
+nav#nav button{flex:1;min-width:0;border:0;background:none;color:var(--text-2);padding:8px 1px 7px;font:inherit;font-size:11px;white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
 nav#nav .i{font-size:20px;line-height:1.2}
 nav#nav button.on{color:var(--accent);font-weight:650}
+nav#nav .l,nav#nav button.set{display:none}
+#setBtn.on{border-color:var(--accent);color:var(--accent)}
 @media (min-width:760px){
   body{padding-bottom:24px}
   nav#nav{position:static;justify-content:center;border-top:0;border-bottom:1px solid var(--border);padding:0 8px}
   nav#nav button{flex:0 0 auto;flex-direction:row;font-size:14px;padding:10px 14px;gap:6px;border-bottom:2px solid transparent}
   nav#nav button.on{border-bottom-color:var(--accent)}
   nav#nav .i{font-size:16px}
+  nav#nav .l,nav#nav button.set{display:inline}nav#nav button.set{display:flex}nav#nav .s,#setBtn{display:none}
 }
 main{max-width:1000px;margin:0 auto;padding:16px}
 h2{margin:0;font-size:21px}
@@ -175,6 +178,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
     <select id="profileSel" aria-label="Profil"></select>
     <button class="iconbtn" id="syncBtn" hidden title="Synchronisation">☁️</button>
     <button class="iconbtn" id="themeBtn" title="Thème clair / sombre">◐</button>
+    <button class="iconbtn" id="setBtn" data-go="settings" title="Réglages">⚙️</button>
   </header>
   <nav id="nav"></nav>
 </div>
@@ -326,7 +330,7 @@ function drawChart(el,{series,refs=[],band=null,fmt=v=>fr(v)}){
 const legend=series=>series.length>1?`<div class="legend">${series.map(s=>`<span><span class="sw" style="background:var(${s.c})"></span>${esc(s.name)}</span>`).join('')}</div>`:'';
 
 /* ---------- vues ---------- */
-const VIEWS=[['home','🏠','Accueil'],['bp','❤️','Tension'],['glu','🩸','Glycémie'],['lab','🧪','Analyses'],['rx','💊','Ordonnances'],['op','🏥','Opérations'],['settings','⚙️','Réglages']];
+const VIEWS=[['home','🏠','Accueil'],['bp','❤️','Tension'],['glu','🩸','Glycémie'],['lab','🧪','Analyses'],['rx','💊','Ordonnances','Ordos'],['op','🏥','Opérations','Opés'],['settings','⚙️','Réglages']];
 const rangeBar=k=>`<div class="seg" role="group" aria-label="Période">${[[7,'7 j'],[30,'30 j'],[90,'3 mois'],[365,'1 an'],[0,'Tout']].map(([d,l])=>`<button data-range="${k}:${d}" class="${S.range[k]===d?'on':''}">${l}</button>`).join('')}</div>`;
 const stat=(label,val,unit='')=>`<div class="stat"><span>${label}</span><b>${val}${unit?` <small class="muted small">${unit}</small>`:''}</b></div>`;
 const editBtns=r=>`<span class="noprint"><button class="btn sm" data-edit="${r.id}" title="Modifier">✏️</button> <button class="btn sm" data-del="${r.id}" title="Supprimer">🗑</button></span>`;
@@ -482,7 +486,8 @@ function vSettings(){
 const RENDER={home:vHome,bp:vBP,glu:vGlu,lab:vLab,rx:vRx,op:vOp,settings:vSettings};
 const AFTER={bp:chartBP,glu:chartGlu,lab:chartLab,settings:()=>{if(gClientId())ensureGIS().catch(()=>{})}};
 function render(){
-  $('#nav').innerHTML=VIEWS.map(([k,i,l])=>`<button data-go="${k}" class="${S.view===k?'on':''}"><span class="i">${i}</span><span>${l}</span></button>`).join('');
+  $('#nav').innerHTML=VIEWS.map(([k,i,l,s])=>`<button data-go="${k}" class="${S.view===k?'on':''} ${k==='settings'?'set':''}" title="${l}"><span class="i">${i}</span><span class="l">${l}</span><span class="s">${s||l}</span></button>`).join('');
+  $('#setBtn').classList.toggle('on',S.view==='settings');
   $('#profileSel').innerHTML=profs().map(p=>`<option value="${p.id}" ${p.id===S.profile?'selected':''}>👤 ${esc(p.name)}</option>`).join('');
   $('#main').innerHTML=RENDER[S.view]();
   AFTER[S.view]?.();
