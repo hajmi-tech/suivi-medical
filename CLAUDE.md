@@ -28,12 +28,18 @@ Deux backends de même interface (`ready, listDevices, writeDevice, listFiles, p
 - `FolderBE` : File System Access API (Chrome/Edge desktop), handle stocké dans `meta.syncDir`.
 - `DriveBE` : API Drive v3 + Google Identity Services (token 1 h, scope `drive`). `gdConnect()` doit être
   appelé **sans `await` préalable** dans le gestionnaire de clic (sinon la popup Google est bloquée).
+  Pas de jeton de rafraîchissement possible sans serveur : `gdAutoRenew` (écouteur `click` en capture) redemande
+  le jeton avec `prompt:''` au premier appui si le jeton est expiré ou expire dans < 10 min (max 1 essai / 5 min).
+  Le bandeau `syncNotice` n'apparaît en mode Drive que si ce renouvellement a échoué (`GD.fail`).
 
 ## Règles
 - **Ne jamais committer ni publier `donnees/`** ni de `.json` d'export (données de santé) — cf. `.gitignore`.
 - Échapper tout contenu utilisateur avec `esc()` dans les templates HTML.
 - Saisie numérique : `inputmode="decimal"` + `num()` (virgule française), pas `type=number`.
 - Classifications (`bpClass` ESH 2023, `gluClass`) indicatives ; garder la mention « ne remplace pas l'avis médical ».
+- Interface mobile (< 760 px) : en-tête = 🏠 `#homeBtn` + profil + ☁️ + ⚙️ `#setBtn`, titre miniature `.minibrand`
+  dessous ; barre du bas sans Accueil ni Réglages (classes `home` / `set`). Au-delà de 760 px : titre complet et
+  onglets en haut avec Accueil et Réglages. Le thème (auto / clair / sombre) se choisit dans Réglages › Apparence.
 - Graphiques : SVG maison `drawChart()` ; couleurs via variables CSS (`--s1`, `--s2`), thème clair/sombre.
 
 ## Tests
