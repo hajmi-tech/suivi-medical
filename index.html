@@ -502,7 +502,7 @@ function vCt(){
     <dl class="kv" style="margin:8px 0 0">
       ${c.phone?`<dt>Téléphone</dt><dd>${tel?`<a href="tel:${esc(tel)}">${esc(c.phone)}</a>`:esc(c.phone)}</dd>`:''}
       ${c.email?`<dt>E-mail</dt><dd><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></dd>`:''}
-      ${c.address?`<dt>Adresse</dt><dd style="white-space:pre-wrap">${esc(c.address)}</dd>`:''}
+      ${c.address?`<dt>Adresse</dt><dd><span style="white-space:pre-wrap">${esc(c.address)}</span><br><a class="noprint small" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(c.address.replace(/\s+/g,' ').trim())}" target="_blank" rel="noopener">🗺 Voir sur la carte</a></dd>`:''}
       ${c.hours?`<dt>Horaires</dt><dd>${esc(c.hours)}</dd>`:''}
     </dl>
     ${c.note?`<p class="small" style="white-space:pre-wrap;margin-bottom:0">${esc(c.note)}</p>`:''}${fileChips(c.files)}</div>`};
