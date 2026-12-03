@@ -475,6 +475,25 @@ function vOp(){
 }
 
 const CTCAT={med:['🩺','Médecins'],lab:['🧪','Laboratoires'],pharma:['💊','Pharmacies'],hosp:['🏥','Hôpitaux et cliniques'],soin:['🤝','Autres soignants'],note:['📝','Notes'],autre:['📁','Autres']};
+const CTSPEC={
+  med:['Médecin traitant','Généraliste','Cardiologue','Endocrinologue','Diabétologue','Néphrologue','Neurologue','Ophtalmologue','Pneumologue','Rhumatologue','Dermatologue','Gastro-entérologue','Urologue','Gynécologue','ORL','Psychiatre','Pédiatre','Gériatre','Radiologue','Chirurgien','Anesthésiste'],
+  lab:['Analyses médicales (prises de sang)','Radiologie / imagerie','Anatomopathologie'],
+  pharma:['Pharmacie habituelle','Pharmacie de garde','Matériel médical'],
+  hosp:['Hôpital','Clinique','Urgences','Centre de santé','Centre de radiologie','Centre de dialyse'],
+  soin:['Dentiste','Kinésithérapeute','Infirmier(ère)','Sage-femme','Orthophoniste','Orthoptiste','Podologue','Ostéopathe','Psychologue','Diététicien(ne)','Opticien','Audioprothésiste','Ambulance / taxi conventionné']};
+const SURGSPEC=['Chirurgie générale / digestive','Orthopédie','Cardiaque','Vasculaire','Urologie','Gynécologie','ORL','Ophtalmologie','Neurochirurgie','Thoracique','Plastique','Dentaire / maxillo-faciale'];
+// Champ « Spécialité » : vraie liste déroulante (#specSel) + saisie libre (#specTxt, champ soumis) révélée par « Autre… ».
+const specField=(val,ph='Précisez…')=>`<select id="specSel"></select>${I('specialty',val,`id="specTxt" placeholder="${ph}"`)}`;
+function specList(type,d){
+  if(type==='ct'){const cat=$('[name=cat]',d).value;return[...CTSPEC[cat]||[],...recs('ct').filter(c=>c.cat===cat).map(c=>c.specialty)]}
+  return[...(type==='op'?SURGSPEC:CTSPEC.med),...recs(type).map(x=>x.specialty)];
+}
+function specFill(type,d){
+  const sel=$('#specSel',d),txt=$('#specTxt',d),v=txt.value.trim(),list=[...new Set(specList(type,d).filter(Boolean))];
+  sel.hidden=!list.length;
+  sel.innerHTML=`<option value="">—</option>${list.map(n=>`<option value="${esc(n)}" ${n===v?'selected':''}>${esc(n)}</option>`).join('')}<option value="__autre" ${v&&!list.includes(v)?'selected':''}>Autre…</option>`;
+  txt.hidden=!!list.length&&sel.value!=='__autre';
+}
 const ctList=()=>recs('ct').sort((a,b)=>(a.name||'').localeCompare(b.name||'','fr',{sensitivity:'base'}));
 function vCt(){
   const L=ctList();
@@ -566,34 +585,32 @@ function openForm(type,orig){
     ${F('Commentaire',`<textarea name="note">${esc(r.note||'')}</textarea>`)}${filesField()}
     <datalist id="paramList">${[...paramIndex(recs('lab')).values()].map(e=>`<option value="${esc(e.name)}">`).join('')}${COMMON.map(([n])=>`<option value="${esc(n)}">`).join('')}</datalist>`;
   if(type==='rx'){const medsKnown=[...new Set(recs('rx').flatMap(x=>(x.meds||[]).map(m=>m.name)))];
-    body=`<div class="frow">${F('Date',I('date',r.date||today(),'type="date" required'))}${F('Médecin',I('doctor',r.doctor,'placeholder="Dr …"'))}${F('Spécialité',I('specialty',r.specialty,'placeholder="ex. cardiologue" list="specList"'))}</div>
+    body=`<div class="frow">${F('Date',I('date',r.date||today(),'type="date" required'))}${F('Médecin',I('doctor',r.doctor,'placeholder="Dr …"'))}${F('Spécialité',specField(r.specialty))}</div>
     <div class="sub">Médicaments</div><div id="rows">${(r.meds?.length?r.meds:[{}]).map(medRow).join('')}</div>
     <button type="button" class="btn sm" data-addrow="med">+ Médicament</button>
     <div class="frow" style="margin-top:12px">${F('Fin du traitement',I('end',r.end,'type="date"'))}${F('Renouvelable',SEL('renew',[['','Non'],['1','Oui']],r.renew?'1':''))}</div>
     ${F('Notes',`<textarea name="note">${esc(r.note||'')}</textarea>`)}${filesField()}
-    <datalist id="medList">${medsKnown.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
-    <datalist id="specList">${['Généraliste','Cardiologue','Endocrinologue','Diabétologue','Néphrologue','Neurologue','Ophtalmologue','Pneumologue','Rhumatologue','Dermatologue'].map(n=>`<option value="${n}">`).join('')}</datalist>`}
+    <datalist id="medList">${medsKnown.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`}
   if(type==='op')body=`${F('Intervention',I('name',r.name,'required autofocus placeholder="ex. Cholécystectomie, prothèse de hanche…"'))}
     <div class="frow" style="margin-top:10px">${F('Date de l’opération',I('date',r.date||today(),'type="date" required'))}${F('Date de sortie',I('discharge',r.discharge,'type="date"'))}</div>
-    <div class="frow">${F('Établissement',I('hospital',r.hospital,'placeholder="Hôpital, clinique…" list="hospList"'))}${F('Chirurgien',I('surgeon',r.surgeon,'placeholder="Dr …"'))}${F('Spécialité',I('specialty',r.specialty,'list="surgSpec" placeholder="ex. orthopédie"'))}</div>
+    <div class="frow">${F('Établissement',I('hospital',r.hospital,'placeholder="Hôpital, clinique…" list="hospList"'))}${F('Chirurgien',I('surgeon',r.surgeon,'placeholder="Dr …"'))}${F('Spécialité',specField(r.specialty))}</div>
     <div class="frow">${F('Anesthésie',SEL('anesthesia',[['',''],...Object.entries(ANESTH)],r.anesthesia))}${F('Rendez-vous de contrôle',I('followUp',r.followUp,'type="date"'))}</div>
     ${F('Complications',I('complications',r.complications,'placeholder="Aucune, infection, saignement…"'))}
     <div style="margin-top:10px">${F('Compte rendu / notes',`<textarea name="note" placeholder="Résumé du compte rendu, consignes de sortie, matériel posé…">${esc(r.note||'')}</textarea>`)}</div>${filesField()}
-    <datalist id="hospList">${[...new Set(recs('op').map(o=>o.hospital).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
-    <datalist id="surgSpec">${['Chirurgie générale / digestive','Orthopédie','Cardiaque','Vasculaire','Urologie','Gynécologie','ORL','Ophtalmologie','Neurochirurgie','Thoracique','Plastique','Dentaire / maxillo-faciale'].map(n=>`<option value="${n}">`).join('')}</datalist>`;
+    <datalist id="hospList">${[...new Set(recs('op').map(o=>o.hospital).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
   if(type==='ct')body=`<input type="hidden" name="date" value="${esc(r.date||today())}">
     <div class="frow">${F('Catégorie',SEL('cat',Object.entries(CTCAT).map(([k,[i,l]])=>[k,i+' '+l]),r.cat||'med'))}${F('Nom / titre',I('name',r.name,'required autofocus placeholder="ex. Dr Martin, Laboratoire Bio+…"'))}</div>
-    <div class="frow">${F('Spécialité / précision',I('specialty',r.specialty,'list="ctSpec" placeholder="ex. cardiologue, prises de sang sans RDV"'))}${F('Téléphone',I('phone',r.phone,'type="tel" placeholder="ex. 01 23 45 67 89"'))}</div>
+    <div class="frow">${F('Spécialité / précision',specField(r.specialty))}${F('Téléphone',I('phone',r.phone,'type="tel" placeholder="ex. 01 23 45 67 89"'))}</div>
     <div class="frow">${F('E-mail',I('email',r.email,'type="email" placeholder="facultatif"'))}${F('Horaires',I('hours',r.hours,'placeholder="ex. lun–ven 7h–12h"'))}</div>
     ${F('Adresse',`<textarea name="address" rows="2" placeholder="Rue, code postal, ville">${esc(r.address||'')}</textarea>`)}
-    <div style="margin-top:10px">${F('Notes',`<textarea name="note" placeholder="Accès, code porte, n° de dossier, infos utiles…">${esc(r.note||'')}</textarea>`)}</div>${filesField()}
-    <datalist id="ctSpec">${[...new Set([...recs('ct').map(c=>c.specialty).filter(Boolean),'Médecin traitant','Généraliste','Cardiologue','Endocrinologue','Diabétologue','Néphrologue','Ophtalmologue','Dentiste','Kinésithérapeute','Infirmier(ère)'])].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
+    <div style="margin-top:10px">${F('Notes',`<textarea name="note" placeholder="Accès, code porte, n° de dossier, infos utiles…">${esc(r.note||'')}</textarea>`)}</div>${filesField()}`;
   const d=$('#dlg');
   d.innerHTML=`<form id="frm" novalidate><header><h3>${isNew?'Ajouter':'Modifier'} : ${T}</h3><button type="button" class="x" data-close>✕</button></header><div class="fbody">${body}</div>
   <footer>${isNew?'':`<button type="button" class="btn danger" data-delform style="margin-right:auto">Supprimer</button>`}<button type="button" class="btn" data-close>Annuler</button><button class="btn primary">Enregistrer</button></footer></form>`;
   const frm=$('#frm');
   const showFiles=()=>{const c=$('#curFiles',d);if(c)c.innerHTML=keep.map(f=>`<span class="chip">${esc(f.name)} <button type="button" class="x" style="font-size:13px;padding:0 2px" data-rmfile="${f.id}">✕</button></span>`).join('')};
   showFiles();
+  if($('#specSel',d))specFill(type,d);
   if(type==='lab'&&!(r.results||[]).length)$('#rows',d).insertAdjacentHTML('beforeend',resRow());
   d.onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(b.hasAttribute('data-close'))d.close();
@@ -606,7 +623,10 @@ function openForm(type,orig){
     else if(b.dataset.rmfile){const i=keep.findIndex(f=>f.id===b.dataset.rmfile);if(i>=0)removed.push(...keep.splice(i,1));showFiles()}
     else if(b.hasAttribute('data-delform')){d.close();removeRec(orig)}
   };
-  d.onchange=e=>{if(e.target.classList.contains('rn')){const row=e.target.closest('.row'),p=lastParam(e.target.value);
+  d.onchange=e=>{
+    if(e.target.id==='specSel'){const t=$('#specTxt',d),v=e.target.value;t.hidden=v!=='__autre';if(v==='__autre'){t.value='';t.focus()}else t.value=v;return}
+    if(type==='ct'&&e.target.name==='cat'){if($('#specSel',d).value!=='__autre')$('#specTxt',d).value='';specFill(type,d);return}
+    if(e.target.classList.contains('rn')){const row=e.target.closest('.row'),p=lastParam(e.target.value);
     if(p){if(!$('.ru',row).value)$('.ru',row).value=p.unit||'';if(!$('.rmin',row).value)$('.rmin',row).value=p.min||'';if(!$('.rmax',row).value)$('.rmax',row).value=p.max||''}}};
   frm.onsubmit=async e=>{
     e.preventDefault();const fd=new FormData(frm),g=k=>(fd.get(k)||'').toString().trim();
