@@ -60,7 +60,7 @@ nav#nav button.on{color:var(--accent);font-weight:650}
 nav#nav .l,nav#nav button.set,nav#nav button.home{display:none}
 #setBtn.on,#homeBtn.on{border-color:var(--accent);color:var(--accent)}
 #homeBtn{font-size:18px;min-width:40px}
-@media (max-width:350px){nav#nav button{font-size:10px;letter-spacing:-.2px}}
+@media (max-width:420px){nav#nav button{font-size:10px;letter-spacing:-.2px}}
 header.top .brand span,header.top .brand img{display:none}
 .minibrand{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;color:var(--text-2);background:var(--surface);border-bottom:1px solid var(--border);padding:4px 0}
 .minibrand img{width:15px;height:15px}
@@ -147,7 +147,7 @@ dialog footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;bo
 .x{border:0;background:none;color:var(--text-2);font-size:18px;cursor:pointer;padding:4px 8px}
 .frow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:10px}
 .fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--text-2)}
-.fld input,.fld select,.fld textarea,.row input{font:inherit;font-size:16px;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
+.fld input,.fld select,.fld textarea,.row input,#ctSearch{font:inherit;font-size:16px;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
 .fld textarea{min-height:60px;resize:vertical}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
 .sub{font-size:13px;font-weight:650;color:var(--text-2);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.03em}
@@ -337,7 +337,7 @@ function drawChart(el,{series,refs=[],band=null,fmt=v=>fr(v)}){
 const legend=series=>series.length>1?`<div class="legend">${series.map(s=>`<span><span class="sw" style="background:var(${s.c})"></span>${esc(s.name)}</span>`).join('')}</div>`:'';
 
 /* ---------- vues ---------- */
-const VIEWS=[['home','🏠','Accueil'],['bp','❤️','Tension'],['glu','🩸','Glycémie'],['lab','🧪','Analyses'],['rx','💊','Ordonnances'],['op','🏥','Opérations'],['settings','⚙️','Réglages']];
+const VIEWS=[['home','🏠','Accueil'],['bp','❤️','Tension'],['glu','🩸','Glycémie'],['lab','🧪','Analyses'],['rx','💊','Ordonnances'],['op','🏥','Opérations'],['ct','📒','Carnet'],['settings','⚙️','Réglages']];
 const rangeBar=k=>`<div class="seg" role="group" aria-label="Période">${[[7,'7 j'],[30,'30 j'],[90,'3 mois'],[365,'1 an'],[0,'Tout']].map(([d,l])=>`<button data-range="${k}:${d}" class="${S.range[k]===d?'on':''}">${l}</button>`).join('')}</div>`;
 const stat=(label,val,unit='')=>`<div class="stat"><span>${label}</span><b>${val}${unit?` <small class="muted small">${unit}</small>`:''}</b></div>`;
 const editBtns=r=>`<span class="noprint"><button class="btn sm" data-edit="${r.id}" title="Modifier">✏️</button> <button class="btn sm" data-del="${r.id}" title="Supprimer">🗑</button></span>`;
@@ -356,6 +356,7 @@ function vHome(){
     <button class="btn" data-add="lab">🧪 + Analyse</button>
     <button class="btn" data-add="rx">💊 + Ordonnance</button>
     <button class="btn" data-add="op">🏥 + Opération</button>
+    <button class="btn" data-add="ct">📒 + Contact / note</button>
   </div>
   <div class="grid">
     <section class="card link" data-go="bp"><h3>❤️ Dernière tension</h3>
@@ -472,6 +473,30 @@ function vOp(){
   ${L.length?L.map(card).join(''):'<div class="card"><p class="empty">Aucune opération enregistrée.<br>Ajoutez vos interventions et joignez le compte rendu opératoire ou d’hospitalisation.</p></div>'}`;
 }
 
+const CTCAT={med:['🩺','Médecins'],lab:['🧪','Laboratoires'],pharma:['💊','Pharmacies'],hosp:['🏥','Hôpitaux et cliniques'],soin:['🤝','Autres soignants'],note:['📝','Notes'],autre:['📁','Autres']};
+const ctList=()=>recs('ct').sort((a,b)=>(a.name||'').localeCompare(b.name||'','fr',{sensitivity:'base'}));
+function vCt(){
+  const L=ctList();
+  const card=c=>{const tel=(c.phone||'').replace(/[^\d+]/g,'');
+    return`<div class="card ct" data-q="${esc([c.name,c.specialty,c.phone,c.email,c.address,c.note].join(' ').toLowerCase())}"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>${esc(c.name)}</b>${c.specialty?` <span class="muted small">— ${esc(c.specialty)}</span>`:''}</div>${editBtns(c)}</div>
+    <dl class="kv" style="margin:8px 0 0">
+      ${c.phone?`<dt>Téléphone</dt><dd>${tel?`<a href="tel:${esc(tel)}">${esc(c.phone)}</a>`:esc(c.phone)}</dd>`:''}
+      ${c.email?`<dt>E-mail</dt><dd><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></dd>`:''}
+      ${c.address?`<dt>Adresse</dt><dd style="white-space:pre-wrap">${esc(c.address)}</dd>`:''}
+      ${c.hours?`<dt>Horaires</dt><dd>${esc(c.hours)}</dd>`:''}
+    </dl>
+    ${c.note?`<p class="small" style="white-space:pre-wrap;margin-bottom:0">${esc(c.note)}</p>`:''}${fileChips(c.files)}</div>`};
+  const groups=Object.entries(CTCAT).map(([k,[i,l]])=>{const g=L.filter(c=>(CTCAT[c.cat]?c.cat:'autre')===k);
+    return g.length?`<div class="ctgrp"><h3 style="margin:18px 0 8px">${i} ${l}</h3>${g.map(card).join('')}</div>`:''}).join('');
+  return `${printTitle('Carnet de contacts et notes')}<div class="vhead"><h2>📒 Carnet</h2><div class="actions"><button class="btn" data-print>🖨 Imprimer</button><button class="btn primary" data-add="ct">+ Contact / note</button></div></div>
+  ${L.length?`${L.length>4?`<input id="ctSearch" class="noprint" type="search" placeholder="🔍 Rechercher (nom, spécialité, ville…)" style="margin-bottom:4px">`:''}${groups}<p class="empty" id="ctNone" hidden>Aucun résultat.</p>`
+  :'<div class="card"><p class="empty">Carnet vide.<br>Notez ici vos médecins, laboratoires, pharmacies… (adresse, téléphone, horaires) ou toute autre note.</p></div>'}`;
+}
+document.addEventListener('input',e=>{if(e.target.id!=='ctSearch')return;const q=e.target.value.trim().toLowerCase();
+  $$('.card.ct').forEach(c=>c.hidden=!!q&&!c.dataset.q.includes(q));
+  $$('.ctgrp').forEach(g=>g.hidden=!$$('.card.ct',g).some(c=>!c.hidden));
+  $('#ctNone').hidden=$$('.card.ct').some(c=>!c.hidden)});
+
 function vSettings(){
   const le=S.settings.lastExport;
   return `<div class="vhead"><h2>⚙️ Réglages</h2></div>
@@ -492,7 +517,7 @@ function vSettings(){
   <p class="disclaimer">Suivi médical · application locale hors ligne · aucune donnée n’est envoyée sur Internet.<br>Classifications indicatives (tension : ESH 2023 ; glycémie : seuils usuels non diabétiques). Demandez à votre médecin vos objectifs personnels.</p>`;
 }
 
-const RENDER={home:vHome,bp:vBP,glu:vGlu,lab:vLab,rx:vRx,op:vOp,settings:vSettings};
+const RENDER={home:vHome,bp:vBP,glu:vGlu,lab:vLab,rx:vRx,op:vOp,ct:vCt,settings:vSettings};
 const AFTER={bp:chartBP,glu:chartGlu,lab:chartLab,settings:()=>{if(gClientId())ensureGIS().catch(()=>{})}};
 function render(){
   $('#nav').innerHTML=VIEWS.map(([k,i,l,s])=>`<button data-go="${k}" class="${S.view===k?'on':''} ${k==='settings'?'set':k==='home'?'home':''}" title="${l}"><span class="i">${i}</span><span class="l">${l}</span><span class="s">${s||l}</span></button>`).join('');
@@ -524,7 +549,7 @@ async function compressImage(file){
 function openForm(type,orig){
   const isNew=!orig,r=orig?structuredClone(orig):{id:uid(),type,profile:S.profile,files:[]};
   let keep=[...(r.files||[])];const removed=[];
-  const T={bp:'tension',glu:'glycémie',lab:'analyse médicale',rx:'ordonnance',op:'opération'}[type];
+  const T={bp:'tension',glu:'glycémie',lab:'analyse médicale',rx:'ordonnance',op:'opération',ct:'contact / note'}[type];
   let body='';
   if(type==='bp')body=`<div class="frow">${F('Date et heure',I('date',r.date||nowLocal(),'type="datetime-local" required'))}</div>
     <div class="frow">${F('Systolique (mmHg)',I('sys',r.sys,'inputmode="numeric" required placeholder="ex. 128" autofocus'))}${F('Diastolique (mmHg)',I('dia',r.dia,'inputmode="numeric" required placeholder="ex. 82"'))}${F('Pouls (bpm)',I('pulse',r.pulse,'inputmode="numeric" placeholder="ex. 70"'))}</div>
@@ -555,6 +580,13 @@ function openForm(type,orig){
     <div style="margin-top:10px">${F('Compte rendu / notes',`<textarea name="note" placeholder="Résumé du compte rendu, consignes de sortie, matériel posé…">${esc(r.note||'')}</textarea>`)}</div>${filesField()}
     <datalist id="hospList">${[...new Set(recs('op').map(o=>o.hospital).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
     <datalist id="surgSpec">${['Chirurgie générale / digestive','Orthopédie','Cardiaque','Vasculaire','Urologie','Gynécologie','ORL','Ophtalmologie','Neurochirurgie','Thoracique','Plastique','Dentaire / maxillo-faciale'].map(n=>`<option value="${n}">`).join('')}</datalist>`;
+  if(type==='ct')body=`<input type="hidden" name="date" value="${esc(r.date||today())}">
+    <div class="frow">${F('Catégorie',SEL('cat',Object.entries(CTCAT).map(([k,[i,l]])=>[k,i+' '+l]),r.cat||'med'))}${F('Nom / titre',I('name',r.name,'required autofocus placeholder="ex. Dr Martin, Laboratoire Bio+…"'))}</div>
+    <div class="frow">${F('Spécialité / précision',I('specialty',r.specialty,'list="ctSpec" placeholder="ex. cardiologue, prises de sang sans RDV"'))}${F('Téléphone',I('phone',r.phone,'type="tel" placeholder="ex. 01 23 45 67 89"'))}</div>
+    <div class="frow">${F('E-mail',I('email',r.email,'type="email" placeholder="facultatif"'))}${F('Horaires',I('hours',r.hours,'placeholder="ex. lun–ven 7h–12h"'))}</div>
+    ${F('Adresse',`<textarea name="address" rows="2" placeholder="Rue, code postal, ville">${esc(r.address||'')}</textarea>`)}
+    <div style="margin-top:10px">${F('Notes',`<textarea name="note" placeholder="Accès, code porte, n° de dossier, infos utiles…">${esc(r.note||'')}</textarea>`)}</div>${filesField()}
+    <datalist id="ctSpec">${[...new Set([...recs('ct').map(c=>c.specialty).filter(Boolean),'Médecin traitant','Généraliste','Cardiologue','Endocrinologue','Diabétologue','Néphrologue','Ophtalmologue','Dentiste','Kinésithérapeute','Infirmier(ère)'])].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
   const d=$('#dlg');
   d.innerHTML=`<form id="frm" novalidate><header><h3>${isNew?'Ajouter':'Modifier'} : ${T}</h3><button type="button" class="x" data-close>✕</button></header><div class="fbody">${body}</div>
   <footer>${isNew?'':`<button type="button" class="btn danger" data-delform style="margin-right:auto">Supprimer</button>`}<button type="button" class="btn" data-close>Annuler</button><button class="btn primary">Enregistrer</button></footer></form>`;
@@ -592,7 +624,9 @@ function openForm(type,orig){
       if(type==='op'){if(!g('name'))return alert('Veuillez indiquer l’intervention.');
         if(g('discharge')&&g('discharge')<g('date'))return alert('La date de sortie est antérieure à la date de l’opération.');
         Object.assign(r,{name:g('name'),discharge:g('discharge'),hospital:g('hospital'),surgeon:g('surgeon'),specialty:g('specialty'),anesthesia:g('anesthesia'),followUp:g('followUp'),complications:g('complications')})}
-      if(type==='lab'||type==='rx'||type==='op'){
+      if(type==='ct'){if(!g('name'))return alert('Veuillez indiquer un nom ou un titre.');
+        Object.assign(r,{cat:g('cat'),name:g('name'),specialty:g('specialty'),phone:g('phone'),email:g('email'),hours:g('hours'),address:g('address')})}
+      if(type==='lab'||type==='rx'||type==='op'||type==='ct'){
         for(const f of removed)await del('files',f.id);
         removeFolderFiles(removed);
         for(const file of $('#newFiles',d).files){const b=await compressImage(file),id=uid(),mime=b.type||file.type||'application/octet-stream';
