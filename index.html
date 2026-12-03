@@ -236,7 +236,8 @@ async function load(){
 }
 const profs=()=>S.profiles.filter(p=>!p.deleted);
 async function ensureProfile(){if(!profs().length){S.profiles.push({id:uid(),name:'Moi',auto:true,updatedAt:Date.now()});await saveMeta('profiles',S.profiles)}}
-const recs=type=>S.records.filter(r=>r.type===type&&r.profile===S.profile&&!r.deleted).sort((a,b)=>b.date.localeCompare(a.date));
+// Le carnet (ct) est commun à tous les profils (profile:'*'), les autres types sont par profil.
+const recs=type=>S.records.filter(r=>r.type===type&&(type==='ct'||r.profile===S.profile)&&!r.deleted).sort((a,b)=>b.date.localeCompare(a.date));
 const profileName=()=>(S.profiles.find(p=>p.id===S.profile)||{}).name||'';
 async function saveRec(r){r.updatedAt=Date.now();await put('records',r);const i=S.records.findIndex(x=>x.id===r.id);if(i>=0)S.records[i]=r;else S.records.push(r);markDirty()}
 async function removeRec(r){
@@ -488,7 +489,7 @@ function vCt(){
     ${c.note?`<p class="small" style="white-space:pre-wrap;margin-bottom:0">${esc(c.note)}</p>`:''}${fileChips(c.files)}</div>`};
   const groups=Object.entries(CTCAT).map(([k,[i,l]])=>{const g=L.filter(c=>(CTCAT[c.cat]?c.cat:'autre')===k);
     return g.length?`<div class="ctgrp"><h3 style="margin:18px 0 8px">${i} ${l}</h3>${g.map(card).join('')}</div>`:''}).join('');
-  return `${printTitle('Carnet de contacts et notes')}<div class="vhead"><h2>📒 Carnet</h2><div class="actions"><button class="btn" data-print>🖨 Imprimer</button><button class="btn primary" data-add="ct">+ Contact / note</button></div></div>
+  return `<div class="print-title"><h2>Carnet de contacts et notes</h2><p class="muted">Édité le ${new Date().toLocaleDateString('fr-FR')}</p></div><div class="vhead"><h2>📒 Carnet <small class="muted small" style="font-weight:400">· commun à tous les profils</small></h2><div class="actions"><button class="btn" data-print>🖨 Imprimer</button><button class="btn primary" data-add="ct">+ Contact / note</button></div></div>
   ${L.length?`${L.length>4?`<input id="ctSearch" class="noprint" type="search" placeholder="🔍 Rechercher (nom, spécialité, ville…)" style="margin-bottom:4px">`:''}${groups}<p class="empty" id="ctNone" hidden>Aucun résultat.</p>`
   :'<div class="card"><p class="empty">Carnet vide.<br>Notez ici vos médecins, laboratoires, pharmacies… (adresse, téléphone, horaires) ou toute autre note.</p></div>'}`;
 }
@@ -547,7 +548,7 @@ async function compressImage(file){
 }
 
 function openForm(type,orig){
-  const isNew=!orig,r=orig?structuredClone(orig):{id:uid(),type,profile:S.profile,files:[]};
+  const isNew=!orig,r=orig?structuredClone(orig):{id:uid(),type,profile:type==='ct'?'*':S.profile,files:[]};
   let keep=[...(r.files||[])];const removed=[];
   const T={bp:'tension',glu:'glycémie',lab:'analyse médicale',rx:'ordonnance',op:'opération',ct:'contact / note'}[type];
   let body='';
@@ -676,7 +677,7 @@ async function mergeData(data){
   let n=0;
   const incoming=(data.profiles||[]).filter(p=>!p.deleted);
   // profil « Moi » créé automatiquement et encore vide : on l'abandonne au profit des profils existants
-  const auto=S.profiles.filter(p=>p.auto&&!p.deleted&&!S.records.some(r=>r.profile===p.id));
+  const auto=S.profiles.filter(p=>p.auto&&!p.deleted&&!S.records.some(r=>r.profile===p.id&&r.type!=='ct'));
   if(incoming.length&&auto.length&&profs().length===auto.length&&!incoming.some(p=>auto.some(a=>a.id===p.id)))
     S.profiles=S.profiles.filter(p=>!auto.includes(p));
   for(const p of data.profiles||[]){const i=S.profiles.findIndex(x=>x.id===p.id);
@@ -945,7 +946,7 @@ document.addEventListener('click',async e=>{
   if('profAdd' in D){const n=prompt('Nom du profil :');if(!n?.trim())return;const p={id:uid(),name:n.trim(),updatedAt:Date.now()};S.profiles.push(p);S.profile=p.id;await saveMeta('profiles',S.profiles);await saveMeta('current',p.id);markDirty();return render()}
   if(D.profRen){const p=S.profiles.find(x=>x.id===D.profRen);const n=prompt('Nouveau nom :',p.name);if(!n?.trim())return;p.name=n.trim();p.updatedAt=Date.now();delete p.auto;await saveMeta('profiles',S.profiles);markDirty();return render()}
   if(D.profDel){const p=S.profiles.find(x=>x.id===D.profDel);if(!confirm(`Supprimer le profil « ${p.name} » et toutes ses données ?`))return;
-    for(const r of S.records.filter(r=>r.profile===p.id&&!r.deleted)){for(const f of r.files||[])await del('files',f.id);removeFolderFiles(r.files);await saveRec({id:r.id,type:r.type,profile:r.profile,date:r.date,deleted:true})}
+    for(const r of S.records.filter(r=>r.profile===p.id&&r.type!=='ct'&&!r.deleted)){for(const f of r.files||[])await del('files',f.id);removeFolderFiles(r.files);await saveRec({id:r.id,type:r.type,profile:r.profile,date:r.date,deleted:true})}
     p.deleted=true;p.updatedAt=Date.now();if(S.profile===p.id)S.profile=profs()[0].id;await saveMeta('profiles',S.profiles);await saveMeta('current',S.profile);markDirty();return render()}
   if(D.go){e.preventDefault();return go(D.go)}
 });
