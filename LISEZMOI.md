@@ -8,6 +8,13 @@ Application de suivi de santé : **tension artérielle, glycémie, analyses méd
 - **Synchronisation automatique Mac ⇄ Linux** via un dossier Google Drive / Insync (voir plus bas).
 - Android : export / import manuel (*Réglages → Exporter tout*, puis *Importer*).
 
+## Traitement et suivi journalier
+Onglet **⏰ Traitement** : ajoutez chaque médicament avec ses heures de prise, puis touchez **✓ Pris**
+(ou **Sauté**) au fil de la journée. Les prises en retard sont signalées à l'accueil, on peut compléter les
+jours précédents, et le bilan des 30 derniers jours s'affiche en bas.
+L'application ne sonne pas quand elle est fermée : utilisez les boutons **📅** (un rappel quotidien dans
+Google Agenda par heure de prise).
+
 ## Mac / Linux
 Double-cliquez sur `lancer.sh` (ou `./lancer.sh` dans un terminal), puis dans Chrome/Edge :
 menu ⋮ → *Caster, enregistrer et partager → Installer la page en tant qu'application*.

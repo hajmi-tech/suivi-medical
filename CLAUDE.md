@@ -37,7 +37,10 @@ Deux backends de même interface (`ready, listDevices, writeDevice, listFiles, p
 - Échapper tout contenu utilisateur avec `esc()` dans les templates HTML.
 - Saisie numérique : `inputmode="decimal"` + `num()` (virgule française), pas `type=number`.
 - Classifications (`bpClass` ESH 2023, `gluClass`) indicatives ; garder la mention « ne remplace pas l'avis médical ».
-- Carnet (`ct`) : **commun à tous les profils** (`profile:'*'` ; `recs('ct')` ignore le profil, la suppression d'un profil ne touche pas au carnet) ; contacts et notes (médecins, labos, pharmacies…), champs `cat` (clés de `CTCAT`), `name`, `specialty`, `phone`, `email`, `hours`, `address`, `note`, pièces jointes ; `date` = date de création.
+- Traitement : `med` (`name`, `dose`, `times:['08:00']`, `date` = début, `end`) et `take` (une prise : `med`,
+  `status` `pris`|`saute`, `takenAt`, `date` = jour+heure prévue). Id déterministe `take-<med>-<jour>-<HHMM>` pour la
+  fusion entre appareils ; décocher = pierre tombale. Rappels = liens Google Agenda / `.ics`, sans nom de médicament.
+- Carnet (`ct`) : **commun à tous les profils** (`profile:'*'` ; `recs('ct')` ignore le profil, la suppression d'un profil ne touche pas au carnet) ; contacts et notes (médecins, labos, pharmacies…), champs `cat` (clés de `CTCAT`), `name`, `specialty`, `phone`, `email`, `hours`, `address`, `map` (lien Google Maps collé, sinon recherche de l'adresse), `note`, pièces jointes ; `date` = date de création.
 - Interface mobile (< 760 px) : en-tête = 🏠 `#homeBtn` + profil + ☁️ + ⚙️ `#setBtn`, titre miniature `.minibrand`
   dessous ; barre du bas sans Accueil ni Réglages (classes `home` / `set`). Au-delà de 760 px : titre complet et
   onglets en haut avec Accueil et Réglages. Le thème (auto / clair / sombre) se choisit dans Réglages › Apparence.
